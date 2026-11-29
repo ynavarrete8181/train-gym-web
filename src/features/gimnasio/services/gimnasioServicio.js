@@ -517,6 +517,10 @@ export const gimnasioServicio = {
     const { data } = await api.put(`/base/gimnasio/horarios/${id}`, payload);
     return data;
   },
+  obtenerEntrenadoresDisponiblesHorario: async (params) => {
+    const { data } = await api.get('/base/gimnasio/horarios-entrenadores-disponibles', { params });
+    return data;
+  },
   obtenerDetalleHorario: async (id) => {
     const { data } = await api.get(`/base/gimnasio/horarios/${id}/detalle`);
     return data;
@@ -539,6 +543,18 @@ export const gimnasioServicio = {
   },
   actualizarReservaDia: async (id, payload) => {
     const { data } = await api.put(`/base/gimnasio/reservas-dia/${id}`, payload);
+    return data;
+  },
+  obtenerTurnosReservaRecepcion: async (params) => {
+    const { data } = await api.get('/base/gimnasio/reservas-dia-turnos', { params });
+    return data;
+  },
+  marcarLlegadaReserva: async (id) => {
+    const { data } = await api.post(`/base/gimnasio/reservas-dia/${id}/llegada`);
+    return data;
+  },
+  obtenerResumenSemanaReserva: async (params) => {
+    const { data } = await api.get('/base/gimnasio/reservas-dia-resumen-semana', { params });
     return data;
   },
 };

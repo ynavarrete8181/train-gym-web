@@ -9,6 +9,9 @@ const colores = {
   cancelado: 'error',
   congelada: 'warning',
   cerrado: 'default',
+  reservada: 'info',
+  asistio: 'success',
+  no_asistio: 'warning',
 }
 
 const textoEstado = (estado) => {

@@ -11,6 +11,7 @@ import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
+import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { formStyles } from '../../../styles/formStyles.js';
@@ -41,6 +42,10 @@ const config = {
   },
 };
 
+const DIAS_FILTRO=['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO'].map((d)=>({value:d,label:d.charAt(0)+d.slice(1).toLowerCase()}));
+const ESTADOS_FILTRO=[{value:'true',label:'Activo'},{value:'false',label:'Inactivo'}];
+const opcionesTexto=(valores=[])=>valores.map((v)=>({value:String(v),label:String(v)}));
+
 export function AgendaConfiguracionCatalogo({ tipo }) {
   const cfg = config[tipo];
   const [vista,setVista]=useState('lista');
@@ -51,6 +56,8 @@ export function AgendaConfiguracionCatalogo({ tipo }) {
   const [cargando,setCargando]=useState(true);
   const [notificacion,setNotificacion]=useState({mensaje:'',tipo:'info'});
 
+  const op=meta.opciones_filtro||{};
+  const filtroCol=(clave,etiqueta,opts)=><FilterHeaderCell key={clave} value={filtros[clave]||[]} onChange={(v)=>{const n={...filtros,[clave]:v,page:1};setFiltros(n);cargar(n);}} options={opts} multiple>{etiqueta}</FilterHeaderCell>;
   const cargar=async(params=filtros)=>{
     setCargando(true);
     try{
@@ -113,9 +120,9 @@ export function AgendaConfiguracionCatalogo({ tipo }) {
         onPageChange={(page)=>{const n={...filtros,page};setFiltros(n);cargar(n);}}
         onRowsPerPageChange={(per_page)=>{const n={...filtros,page:1,per_page};setFiltros(n);cargar(n);}}>
         <TableHead><TableRow>
-          <TableCell>{tipo==='jornadas'?'Jornada':'Receso'}</TableCell>
-          {tipo==='jornadas'?<><TableCell>Días</TableCell><TableCell>Horario</TableCell></>:<><TableCell>Tipo</TableCell><TableCell>Horario</TableCell></>}
-          <TableCell>Estado</TableCell><TableCell align="right">Acciones</TableCell>
+          {filtroCol('nombre', tipo==='jornadas'?'Jornada':'Receso', opcionesTexto(tipo==='jornadas'?op.nombre:op.receso))}
+          {tipo==='jornadas'?<>{filtroCol('dia','Días',DIAS_FILTRO)}<TableCell>Horario</TableCell></>:<>{filtroCol('tipo','Tipo',opcionesTexto(op.tipo_receso))}<TableCell>Horario</TableCell></>}
+          {filtroCol('estado','Estado',ESTADOS_FILTRO)}<TableCell align="right">Acciones</TableCell>
         </TableRow></TableHead>
         <TableBody>
           {items.map(item=><TableRow key={item.id} hover>
