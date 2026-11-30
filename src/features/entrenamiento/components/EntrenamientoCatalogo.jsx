@@ -25,6 +25,26 @@ const diasSemana = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO
 const estadosPlan = ['BORRADOR', 'ACTIVO', 'PAUSADO', 'FINALIZADO'];
 const tiposRm = ['DIRECTO', 'ESTIMADO'];
 const tiposCarga = ['LIBRE', 'KG', 'PORCENTAJE_RM', 'RPE'];
+// Etiquetas legibles (la API guarda el código).
+const etiquetasCarga = { LIBRE: 'Libre', KG: 'Peso fijo (kg)', PORCENTAJE_RM: '% del RM', RPE: 'RPE (esfuerzo 1-10)' };
+const ayudaCarga = { LIBRE: 'Sin carga indicada', KG: 'Kilos a levantar', PORCENTAJE_RM: 'Porcentaje del RM del cliente (ej. 75)', RPE: 'Esfuerzo percibido de 1 a 10' };
+const textoCarga = (item) => {
+  if (item.carga_objetivo == null || item.carga_objetivo === '') return etiquetasCarga[item.tipo_carga] || item.tipo_carga;
+  const valor = Number(item.carga_objetivo);
+  if (item.tipo_carga === 'PORCENTAJE_RM') return `${valor} % del RM`;
+  if (item.tipo_carga === 'KG') return `${valor} kg`;
+  if (item.tipo_carga === 'RPE') return `RPE ${valor}`;
+  return String(valor);
+};
+const etiquetasRm = { DIRECTO: 'Directo (1 repetición)', ESTIMADO: 'Estimado (2 a 10 repeticiones)' };
+// Misma fórmula que el backend (Epley); el RM se calcula al guardar.
+const rmCalculado = (data) => {
+  const peso = Number(data.peso);
+  if (!peso) return '';
+  if (data.tipo_registro === 'DIRECTO') return peso.toFixed(2);
+  const reps = Number(data.repeticiones);
+  return reps ? (peso * (1 + reps / 30)).toFixed(2) : '';
+};
 const hoy = () => hoyEcuador();
 const fecha = (valor) => valor ? String(valor).slice(0, 10) : '';
 const opciones = (valores = []) => valores.map((valor) => ({ value: String(valor), label: String(valor) }));
@@ -55,6 +75,7 @@ const configs = {
   rutinas: {
     titulo: 'Rutinas',
     singular: 'Rutina',
+    femenino: true,
     descripcion: 'Organiza ejercicios por plan, semana, día, bloque y carga objetivo.',
     icono: <ViewWeekOutlinedIcon />,
     obtener: 'obtenerRutinas',
@@ -167,10 +188,10 @@ export function EntrenamientoCatalogo({ tipo }) {
       let guardado;
       if (formData.id) {
         guardado = await entrenamientoServicio[config.actualizar](formData.id, payload);
-        showNotificacion(`${config.singular} actualizado correctamente`, 'success');
+        showNotificacion(`${config.singular} ${config.femenino ? 'actualizada' : 'actualizado'} correctamente`, 'success');
       } else {
         guardado = await entrenamientoServicio[config.crear](payload);
-        showNotificacion(`${config.singular} creado correctamente`, 'success');
+        showNotificacion(`${config.singular} ${config.femenino ? 'creada' : 'creado'} correctamente`, 'success');
       }
 
       if (tipo === 'ejercicios' && videoArchivo) {
@@ -193,7 +214,7 @@ export function EntrenamientoCatalogo({ tipo }) {
   if (vista === 'formulario') {
     return (
       <Box className="page-wrapper">
-        <PageHeader titulo={`${formData.id ? 'Editar' : 'Nuevo'} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
+        <PageHeader titulo={`${formData.id ? 'Editar' : (config.femenino ? 'Nueva' : 'Nuevo')} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
         <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
           <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
             <Box sx={formStyles.seccion}>
@@ -307,9 +328,10 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
         <TextField label="Series" name="series" type="number" value={formData.series || 1} onChange={onChange} required size="small" />
         <TextField label="Repeticiones" name="repeticiones" value={formData.repeticiones || ''} onChange={onChange} size="small" />
         <TextField select label="Tipo carga" name="tipo_carga" value={formData.tipo_carga || 'LIBRE'} onChange={onChange} required size="small">
-          {tiposCarga.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+          {tiposCarga.map((item) => <MenuItem key={item} value={item}>{etiquetasCarga[item]}</MenuItem>)}
         </TextField>
-        <TextField label="Carga objetivo" name="carga_objetivo" type="number" value={formData.carga_objetivo || ''} onChange={onChange} size="small" />
+        <TextField label="Carga objetivo" name="carga_objetivo" type="number" value={formData.carga_objetivo || ''} onChange={onChange} size="small"
+          helperText={ayudaCarga[formData.tipo_carga || 'LIBRE']} disabled={(formData.tipo_carga || 'LIBRE') === 'LIBRE'} />
         <TextField label="Descanso segundos" name="descanso_segundos" type="number" value={formData.descanso_segundos || ''} onChange={onChange} size="small" />
         <TextField label="Notas" name="notas" value={formData.notas || ''} onChange={onChange} size="small" multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }} />
       </Box>
@@ -325,11 +347,12 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
         {(catalogos.ejercicios || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}
       </TextField>
       <TextField select label="Tipo registro" name="tipo_registro" value={formData.tipo_registro || 'ESTIMADO'} onChange={onChange} required size="small">
-        {tiposRm.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+        {tiposRm.map((item) => <MenuItem key={item} value={item}>{etiquetasRm[item]}</MenuItem>)}
       </TextField>
       <TextField label="Peso" name="peso" type="number" value={formData.peso || ''} onChange={onChange} required size="small" />
       <TextField label="Repeticiones" name="repeticiones" type="number" value={formData.repeticiones || ''} onChange={onChange} size="small" />
-      <TextField label="RM estimado" name="rm_estimado" type="number" value={formData.rm_estimado || ''} onChange={onChange} required size="small" />
+      <TextField label="RM calculado (kg)" value={rmCalculado(formData)} size="small" disabled
+        helperText={formData.tipo_registro === 'DIRECTO' ? 'Es el peso levantado' : 'Peso × (1 + repeticiones / 30)'} />
       <TextField label="Fecha registro" name="fecha_registro" type="date" value={formData.fecha_registro || hoy()} onChange={onChange} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
       <TextField label="Observaciones" name="observaciones" value={formData.observaciones || ''} onChange={onChange} size="small" multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
     </Box>
@@ -408,7 +431,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
       { key: 'semana', header: <TableCell key="semana">Semana / Día</TableCell>, render: (item) => `Semana ${item.semana} - ${item.dia}` },
       { key: 'bloque', header: <TableCell key="bloque">Bloque</TableCell>, render: (item) => item.bloque || 'General' },
       { key: 'series', header: <TableCell key="series">Series / reps</TableCell>, render: (item) => `${item.series} x ${item.repeticiones || '-'}` },
-      { key: 'carga', header: <TableCell key="carga">Carga</TableCell>, render: (item) => item.carga_objetivo ? `${item.carga_objetivo} ${item.tipo_carga}` : item.tipo_carga },
+      { key: 'carga', header: <TableCell key="carga">Carga</TableCell>, render: (item) => textoCarga(item) },
     ];
   }
 
@@ -437,6 +460,6 @@ function normalizar(tipo, data) {
     return { plan_id: Number(data.plan_id), ejercicio_id: Number(data.ejercicio_id), semana: Number(data.semana), dia: data.dia, bloque: data.bloque || null, series: Number(data.series), repeticiones: data.repeticiones || null, carga_objetivo: data.carga_objetivo ? Number(data.carga_objetivo) : null, tipo_carga: data.tipo_carga || 'LIBRE', descanso_segundos: data.descanso_segundos ? Number(data.descanso_segundos) : null, orden: Number(data.orden), notas: data.notas || null };
   }
 
-  if (!data.cliente_id || !data.ejercicio_id || !data.tipo_registro || !data.peso || !data.rm_estimado || !data.fecha_registro) return null;
-  return { cliente_id: Number(data.cliente_id), ejercicio_id: Number(data.ejercicio_id), tipo_registro: data.tipo_registro, peso: Number(data.peso), repeticiones: data.repeticiones ? Number(data.repeticiones) : null, rm_estimado: Number(data.rm_estimado), fecha_registro: data.fecha_registro, observaciones: data.observaciones || null };
+  if (!data.cliente_id || !data.ejercicio_id || !data.tipo_registro || !data.peso || !data.fecha_registro) return null;
+  return { cliente_id: Number(data.cliente_id), ejercicio_id: Number(data.ejercicio_id), tipo_registro: data.tipo_registro, peso: Number(data.peso), repeticiones: data.repeticiones ? Number(data.repeticiones) : null, rm_estimado: rmCalculado(data) ? Number(rmCalculado(data)) : null, fecha_registro: data.fecha_registro, observaciones: data.observaciones || null };
 }

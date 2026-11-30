@@ -13,6 +13,14 @@ export const entrenamientoServicio = {
     const { data } = await api.get('/base/entrenamiento/pizarra-general', { params });
     return data;
   },
+  guardarPizarraGeneral: async (payload) => {
+    const { data } = await api.post('/base/entrenamiento/pizarra-general', payload);
+    return data;
+  },
+  copiarPizarraGeneral: async (payload) => {
+    const { data } = await api.post('/base/entrenamiento/pizarra-general/copiar', payload);
+    return data;
+  },
   obtenerDeportistasEvaluaciones: async () => {
     const { data } = await api.get('/base/entrenamiento/evaluaciones-fisicas/deportistas');
     return data;

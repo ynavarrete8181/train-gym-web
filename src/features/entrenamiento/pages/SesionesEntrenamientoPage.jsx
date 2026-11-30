@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import FullscreenOutlinedIcon from '@mui/icons-material/FullscreenOutlined';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import SportsGymnasticsOutlinedIcon from '@mui/icons-material/SportsGymnasticsOutlined';
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
 import { Box, Button, Chip, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -13,6 +14,7 @@ import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx'
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+import { DialogPizarraGeneral } from '../components/DialogPizarraGeneral.jsx';
 
 const estados = ['PROGRAMADA', 'EN_CURSO', 'COMPLETADA', 'CANCELADA'];
 const opcionesEstado = estados.map((estado) => ({ value: estado, label: estado.replaceAll('_', ' ') }));
@@ -34,6 +36,7 @@ export function SesionesEntrenamientoPage() {
   const [modoPizarra, setModoPizarra] = useState('GENERAL');
   const [selectorGeneral, setSelectorGeneral] = useState({ sede_id: 1, fecha: hoyEcuador() });
   const [pizarraGeneral, setPizarraGeneral] = useState(null);
+  const [editandoPizarra, setEditandoPizarra] = useState(false);
 
   const cargar = async (siguientes = filtros) => {
     setCargando(true);
@@ -98,6 +101,9 @@ export function SesionesEntrenamientoPage() {
         descripcion="Seguimiento operativo de rutinas programadas y completadas por deportista."
         icono={<SportsGymnasticsOutlinedIcon />}
       />
+      {editandoPizarra ? <DialogPizarraGeneral sede={selectorGeneral.sede_id} fecha={selectorGeneral.fecha} actual={pizarraGeneral}
+        onCerrar={() => setEditandoPizarra(false)}
+        onGuardada={() => { setEditandoPizarra(false); cargarPizarraGeneral(); }} /> : null}
       <Paper ref={pizarraRef} elevation={0} sx={{ p: 2.5, mb: 2, borderRadius: 3, bgcolor: '#0f172a', color: 'white' }}>
         <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: { lg: 'center' }, justifyContent: 'space-between' }}>
           <Box><Typography variant="h5" fontWeight="900">Pizarra de entrenamiento</Typography><Typography variant="body2" sx={{ color: 'rgba(255,255,255,.7)' }}>{modoPizarra === 'GENERAL' ? 'Rutina común para pases diarios y acceso general.' : 'Planes personalizados con series, %RM, kg/lb y transferencias.'}</Typography><Stack direction="row" spacing={1} sx={{ mt: 1.2 }}><Button size="small" variant={modoPizarra === 'GENERAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('GENERAL')}>Pizarra general</Button><Button size="small" variant={modoPizarra === 'PERSONAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('PERSONAL')}>Planes personalizados</Button></Stack></Box>
@@ -116,6 +122,7 @@ export function SesionesEntrenamientoPage() {
               {dias.map((dia) => <MenuItem key={dia} value={dia}>{dia}</MenuItem>)}
             </TextField>
             </>}
+            {modoPizarra === 'GENERAL' ? <Button variant="contained" color="warning" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar pizarra' : 'Publicar pizarra'}</Button> : null}
             <Button variant="outlined" color="inherit" onClick={() => modoPizarra === 'GENERAL' ? cargarPizarraGeneral() : cargarPizarra()} startIcon={<RefreshOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Actualizar</Button>
             <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button>
           </Stack>
@@ -125,7 +132,7 @@ export function SesionesEntrenamientoPage() {
         <Box sx={{ mt: 2, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(2,minmax(0,1fr))', xl: 'repeat(3,minmax(0,1fr))' } }}>
           {modoPizarra === 'GENERAL' ? (pizarraGeneral?.ejercicios || []).map((ejercicio) => <Paper key={ejercicio.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}><Typography fontWeight="900" color="#0f172a">{ejercicio.orden}. {ejercicio.ejercicio_nombre}</Typography><Typography variant="caption" color="text.secondary">{ejercicio.bloque} · {ejercicio.grupo_muscular} · {ejercicio.equipamiento}</Typography><Stack direction="row" spacing={.8} useFlexGap sx={{ flexWrap: 'wrap', mt: 1.5 }}><Chip size="small" label={`${ejercicio.series} series`} /><Chip size="small" label={ejercicio.repeticiones ? `${ejercicio.repeticiones} reps` : `${ejercicio.tiempo_segundos}s`} color="warning" />{ejercicio.descanso_segundos ? <Chip size="small" label={`Descanso ${ejercicio.descanso_segundos}s`} /> : null}</Stack><Typography variant="body2" sx={{ mt: 1.3, color: '#475569' }}>{ejercicio.indicaciones}</Typography></Paper>) : (pizarra?.rutinas || []).map((rutina) => <Paper key={rutina.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}><Box><Typography fontWeight="900" color="#0f172a">{rutina.orden}. {rutina.ejercicio_nombre}</Typography><Typography variant="caption" color="text.secondary">{rutina.bloque || 'General'} · {rutina.grupo_muscular}</Typography></Box>{rutina.rm_estimado ? <Chip size="small" label={`RM ${numero(rutina.rm_estimado)} kg`} color="success" /> : null}</Stack>
-            <Stack spacing={0.7} sx={{ mt: 1.5 }}>{(rutina.series_detalle || []).map((serie) => <Box key={serie.id} sx={{ px: 1.2, py: .8, borderRadius: 1.5, bgcolor: 'white', border: '1px solid #e2e8f0' }}><Typography variant="body2" fontWeight="800">S{serie.numero_serie} · {serie.repeticiones || '—'} reps · {serie.porcentaje_rm != null ? `${numero(serie.porcentaje_rm)}% RM` : serie.tipo_carga}</Typography><Typography variant="caption" color="text.secondary">{serie.carga_kg != null ? `${numero(serie.carga_kg)} kg · ${numero(serie.carga_lb)} lb` : 'Carga libre'}{serie.descanso_segundos ? ` · descanso ${serie.descanso_segundos}s` : ''}</Typography></Box>)}</Stack>
+            <Stack spacing={0.7} sx={{ mt: 1.5 }}>{(rutina.series_detalle || []).map((serie) => <Box key={serie.id ?? `serie-${serie.numero_serie}`} sx={{ px: 1.2, py: .8, borderRadius: 1.5, bgcolor: 'white', border: '1px solid #e2e8f0' }}><Typography variant="body2" fontWeight="800">S{serie.numero_serie} · {serie.repeticiones || '—'} reps · {serie.porcentaje_rm != null ? `${numero(serie.porcentaje_rm)}% RM` : serie.tipo_carga}</Typography><Typography variant="caption" color="text.secondary">{serie.carga_kg != null ? `${numero(serie.carga_kg)} kg · ${numero(serie.carga_lb)} lb` : 'Carga libre'}{serie.descanso_segundos ? ` · descanso ${serie.descanso_segundos}s` : ''}</Typography></Box>)}</Stack>
             {(rutina.transferencias || []).map((transferencia) => <Box key={transferencia.id} sx={{ mt: 1.2, p: 1.1, borderRadius: 1.5, bgcolor: '#fff7ed', border: '1px solid #fed7aa' }}><Stack direction="row" spacing={.7} sx={{ alignItems: 'center' }}><SwapHorizOutlinedIcon fontSize="small" color="warning" /><Typography variant="body2" fontWeight="900">{transferencia.ejercicio_nombre}</Typography></Stack><Typography variant="caption" color="text.secondary">Después de cada serie · {(transferencia.series || []).map((s) => s.repeticiones ? `${s.repeticiones} reps` : s.distancia_metros ? `${s.distancia_metros} m` : `${s.tiempo_segundos}s`).join(' / ')}</Typography></Box>)}
           </Paper>)}
         </Box>
@@ -168,7 +175,7 @@ export function SesionesEntrenamientoPage() {
                 <TableCell>{fecha(item.fecha_programada)}</TableCell>
                 <TableCell>{item.total_ejercicios}</TableCell>
                 <TableCell><StatusChip estado={String(item.estado || '').toLowerCase()} /></TableCell>
-                <TableCell>{item.estado === 'COMPLETADA' ? `${Math.round((item.duracion_segundos || 0) / 60)} min · RPE ${item.rpe_sesion || '—'}` : 'Pendiente de ejecución'}</TableCell>
+                <TableCell>{resultadoSesion(item)}</TableCell>
               </TableRow>
             ))}
             {items.length === 0 && <TablaEstadoFila colSpan={7} cargando={cargando} texto="No hay sesiones para los filtros aplicados." />}
@@ -178,4 +185,16 @@ export function SesionesEntrenamientoPage() {
       <NotificacionSnackbar mensaje={error} tipo="error" onClose={() => setError('')} />
     </Box>
   );
+}
+
+// Resultado de la sesión con el avance que el cliente registra en la app.
+function resultadoSesion(item) {
+  const completadas = Number(item.series_completadas || 0);
+  const planificadas = Number(item.series_planificadas || 0);
+  const series = planificadas ? `${completadas}/${planificadas} series` : null;
+  const rpe = item.rpe_sesion ? `RPE ${Number(item.rpe_sesion)}` : null;
+  if (item.estado === 'COMPLETADA') {
+    return [`${Math.round((item.duracion_segundos || 0) / 60)} min`, series, rpe].filter(Boolean).join(' · ');
+  }
+  return completadas ? [series, rpe].filter(Boolean).join(' · ') : 'Pendiente de ejecución';
 }
