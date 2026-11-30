@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import FullscreenOutlinedIcon from '@mui/icons-material/FullscreenOutlined';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
+import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import SportsGymnasticsOutlinedIcon from '@mui/icons-material/SportsGymnasticsOutlined';
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
 import { Box, Button, Chip, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -13,6 +14,7 @@ import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx'
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+import { DialogPizarraGeneral } from '../components/DialogPizarraGeneral.jsx';
 
 const estados = ['PROGRAMADA', 'EN_CURSO', 'COMPLETADA', 'CANCELADA'];
 const opcionesEstado = estados.map((estado) => ({ value: estado, label: estado.replaceAll('_', ' ') }));
@@ -34,6 +36,7 @@ export function SesionesEntrenamientoPage() {
   const [modoPizarra, setModoPizarra] = useState('GENERAL');
   const [selectorGeneral, setSelectorGeneral] = useState({ sede_id: 1, fecha: hoyEcuador() });
   const [pizarraGeneral, setPizarraGeneral] = useState(null);
+  const [editandoPizarra, setEditandoPizarra] = useState(false);
 
   const cargar = async (siguientes = filtros) => {
     setCargando(true);
@@ -98,6 +101,9 @@ export function SesionesEntrenamientoPage() {
         descripcion="Seguimiento operativo de rutinas programadas y completadas por deportista."
         icono={<SportsGymnasticsOutlinedIcon />}
       />
+      {editandoPizarra ? <DialogPizarraGeneral sede={selectorGeneral.sede_id} fecha={selectorGeneral.fecha} actual={pizarraGeneral}
+        onCerrar={() => setEditandoPizarra(false)}
+        onGuardada={() => { setEditandoPizarra(false); cargarPizarraGeneral(); }} /> : null}
       <Paper ref={pizarraRef} elevation={0} sx={{ p: 2.5, mb: 2, borderRadius: 3, bgcolor: '#0f172a', color: 'white' }}>
         <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: { lg: 'center' }, justifyContent: 'space-between' }}>
           <Box><Typography variant="h5" fontWeight="900">Pizarra de entrenamiento</Typography><Typography variant="body2" sx={{ color: 'rgba(255,255,255,.7)' }}>{modoPizarra === 'GENERAL' ? 'Rutina común para pases diarios y acceso general.' : 'Planes personalizados con series, %RM, kg/lb y transferencias.'}</Typography><Stack direction="row" spacing={1} sx={{ mt: 1.2 }}><Button size="small" variant={modoPizarra === 'GENERAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('GENERAL')}>Pizarra general</Button><Button size="small" variant={modoPizarra === 'PERSONAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('PERSONAL')}>Planes personalizados</Button></Stack></Box>
@@ -116,6 +122,7 @@ export function SesionesEntrenamientoPage() {
               {dias.map((dia) => <MenuItem key={dia} value={dia}>{dia}</MenuItem>)}
             </TextField>
             </>}
+            {modoPizarra === 'GENERAL' ? <Button variant="contained" color="warning" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar pizarra' : 'Publicar pizarra'}</Button> : null}
             <Button variant="outlined" color="inherit" onClick={() => modoPizarra === 'GENERAL' ? cargarPizarraGeneral() : cargarPizarra()} startIcon={<RefreshOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Actualizar</Button>
             <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button>
           </Stack>
