@@ -22,7 +22,23 @@ export const esPaseDiario = (membresia) => String(membresia?.tipo_producto || ''
  * Lo que ve el usuario. El Pase Diario se vende cada día, por lo que al terminar
  * una fecha de uso se presenta como disponible; su estado interno no cambia.
  */
+const CHIP_PRESENTACION = {
+  ACTIVA: 'activo',
+  VIGENTE_HOY: 'activo',
+  DISPONIBLE: 'pendiente',
+  PENDIENTE_PAGO: 'pendiente',
+  CONGELADA: 'congelada',
+  VENCIDA: 'cerrado',
+  VIGENCIA_TERMINADA: 'cerrado',
+  CANCELADA: 'cancelada',
+};
+
 export function presentarEstadoMembresia(membresia) {
+  // El API calcula el estado con la misma regla para la web y la app
+  // (MembresiaServicio::estadoPresentacion). Lo de abajo queda como respaldo.
+  const p = membresia?.estado_presentacion;
+  if (p?.codigo) return { chip: CHIP_PRESENTACION[p.codigo] || 'cerrado', label: p.label };
+
   const estado = String(membresia?.estado || '').toUpperCase();
   const normal = { chip: CHIP[estado] || 'cerrado', label: ETIQUETAS[estado] || estado };
   if (!esPaseDiario(membresia) || ['CANCELADA', 'CONGELADA'].includes(estado)) return normal;

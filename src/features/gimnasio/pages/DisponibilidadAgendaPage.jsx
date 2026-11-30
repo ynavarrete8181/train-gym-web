@@ -19,7 +19,7 @@ const agruparBloqueos = (slots = []) => {
 
   for (const slot of slots) {
     const anterior = resultado[resultado.length - 1];
-    const esBloqueo = ['RECESO', 'EXCEPCION'].includes(slot.estado);
+    const esBloqueo = ['RECESO', 'EXCEPCION', 'CLASE'].includes(slot.estado);
     const puedeAgrupar = esBloqueo
       && anterior
       && anterior.estado === slot.estado
@@ -138,6 +138,7 @@ export function DisponibilidadAgendaPage({ entrenadorInicial = null, onVolver = 
     RESERVADO:{bg:'#fef3f2',fg:'#b42318',bd:'#fecdca'},
     RECESO:{bg:'#fff7e8',fg:'#9a6700',bd:'#fedf89'},
     EXCEPCION:{bg:'#f2f4f7',fg:'#344054',bd:'#d0d5dd'},
+    CLASE:{bg:'#eff8ff',fg:'#175cd3',bd:'#b2ddff'},
   }[estado]||{bg:'#f8fafc',fg:'#475467',bd:'#e4e7ec'});
 
   return <Box className="page-wrapper">
@@ -310,7 +311,9 @@ export function DisponibilidadAgendaPage({ entrenadorInicial = null, onVolver = 
                     ? 'Receso'
                     : slot.estado === 'RESERVADO'
                       ? 'Reservado'
-                      : 'Excepción';
+                      : slot.estado === 'CLASE'
+                        ? 'En clase'
+                        : 'Excepción';
 
                 return (
                   <Box

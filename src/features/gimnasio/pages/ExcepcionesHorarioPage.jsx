@@ -8,6 +8,7 @@ import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
+import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
@@ -32,6 +33,9 @@ export function ExcepcionesHorarioPage(){
     if(form.id)await gimnasioServicio.actualizarExcepcionAgenda(form.id,p);else await gimnasioServicio.crearExcepcionAgenda(p);
     setNota({mensaje:'Excepción guardada correctamente.',tipo:'success'});setVista('lista');setForm(ini);cargar({...filtros,page:1});
   }catch(e){const m=e.response?.data?.errores?Object.values(e.response.data.errores).flat().join(' '):(e.response?.data?.mensaje||'No se pudo guardar la excepción.');setNota({mensaje:m,tipo:'error'});}};
+  const op=meta.opciones_filtro||{};
+  const opcionesTexto=(valores=[])=>valores.map(v=>({value:String(v),label:String(v)}));
+  const filtroCol=(clave,etiqueta,opts)=><FilterHeaderCell key={clave} value={filtros[clave]||[]} onChange={v=>{const n={...filtros,[clave]:v,page:1};setFiltros(n);cargar(n);}} options={opts} multiple>{etiqueta}</FilterHeaderCell>;
   if(vista==='formulario')return <Box className="page-wrapper">
     <PageHeader titulo={form.id?'Editar excepción':'Nueva excepción de horario'} descripcion="Bloquea disponibilidad por capacitación, vacaciones, cierre o ausencia." icono={<EventBusyOutlinedIcon/>} acciones={<BotonVolver onClick={()=>setVista('lista')}/>}/>
     <Paper className="page-content-container" elevation={0} sx={{p:2}}>
@@ -55,7 +59,7 @@ export function ExcepcionesHorarioPage(){
     <Paper className="page-content-container" elevation={0}>
       <GestionToolbar total={meta.total||0} busqueda={filtros.busqueda} onBusqueda={busqueda=>{const n={...filtros,busqueda,page:1};setFiltros(n);cargar(n);}} acciones={<Button startIcon={<AddOutlinedIcon/>} onClick={()=>{setForm(ini);setOps([]);setVista('formulario');}} sx={dbanuStyles.addButtonRevive}>Añadir</Button>}/>
       <TablaGestion total={meta.total||0} filtrados={meta.total||0} page={meta.pagina_actual||1} rowsPerPage={meta.por_pagina||5} cargando={cargando} onPageChange={page=>{const n={...filtros,page};setFiltros(n);cargar(n);}} onRowsPerPageChange={per_page=>{const n={...filtros,per_page,page:1};setFiltros(n);cargar(n);}}>
-        <TableHead><TableRow><TableCell>Entrenador</TableCell><TableCell>Sede</TableCell><TableCell>Tipo / motivo</TableCell><TableCell>Fecha</TableCell><TableCell>Horario</TableCell><TableCell>Estado</TableCell><TableCell align="right">Acciones</TableCell></TableRow></TableHead>
+        <TableHead><TableRow>{filtroCol('entrenador','Entrenador',opcionesTexto(op.entrenador))}{filtroCol('sede','Sede',opcionesTexto(op.sede))}{filtroCol('tipo','Tipo / motivo',(op.tipo||[]).map(t=>({value:t,label:t.replaceAll('_',' ')})))}<TableCell>Fecha</TableCell><TableCell>Horario</TableCell>{filtroCol('estado','Estado',[{value:'true',label:'Activo'},{value:'false',label:'Inactivo'}])}<TableCell align="right">Acciones</TableCell></TableRow></TableHead>
         <TableBody>
           {items.map(x=><TableRow key={x.id} hover><TableCell>{x.entrenador_nombre}</TableCell><TableCell>{x.sede_nombre}</TableCell><TableCell><Typography variant="body2" fontWeight={700}>{x.tipo.replaceAll('_',' ')}</Typography><Typography variant="caption" color="text.secondary">{x.motivo}</Typography></TableCell><TableCell>{f(x.fecha_inicio)}{x.fecha_fin!==x.fecha_inicio?` - ${f(x.fecha_fin)}`:''}</TableCell><TableCell>{x.hora_inicio?`${h(x.hora_inicio)} - ${h(x.hora_fin)}`:'Todo el día'}</TableCell><TableCell><StatusChip estado={x.activo?'activo':'inactivo'}/></TableCell><TableCell align="right"><Tooltip title="Editar"><IconButton sx={dbanuStyles.actionEdit} onClick={()=>editar(x)}><EditOutlinedIcon sx={{fontSize:17}}/></IconButton></Tooltip></TableCell></TableRow>)}
           {!items.length?<TablaEstadoFila colSpan={7} cargando={cargando} texto="No existen excepciones configuradas."/>:null}
