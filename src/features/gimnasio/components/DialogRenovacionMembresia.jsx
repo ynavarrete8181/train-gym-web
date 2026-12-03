@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, FormControlLabel, Stack, Typography } from '@mui/material';
 import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined';
 import { BotonVistaPrevia } from '../../../components/common/BotonVistaPrevia.jsx';
 import { BotonGuardar } from '../../../components/common/BotonGuardar.jsx';
@@ -23,16 +23,17 @@ function Dato({ label, value, destacado }) {
   </Box>;
 }
 
-/** Renueva el MISMO contrato: una cuota programada, sin emisión anticipada. */
+/** Renueva el MISMO contrato: una cuota programada; con «Cobrar ahora» emite ya su venta. */
 export function DialogRenovacionMembresia({ abierto, membresia, onCerrar, onActualizado, integrado = false }) {
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [procesando, setProcesando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [cobrarAhora, setCobrarAhora] = useState(false);
   const id = membresia?.id;
 
   useEffect(() => {
-    setPreview(null); setError(''); setGuardado(false);
+    setPreview(null); setError(''); setGuardado(false); setCobrarAhora(false);
   }, [id, abierto]);
 
   const previsualizar = async () => {
@@ -46,7 +47,7 @@ export function DialogRenovacionMembresia({ abierto, membresia, onCerrar, onActu
     if (!preview?.confirmable || procesando || !id) return;
     setProcesando(true); setError('');
     try {
-      const resultado = await gimnasioServicio.registrarRenovacionProgramada(id);
+      const resultado = await gimnasioServicio.registrarRenovacionProgramada(id, { cobrar_ahora: cobrarAhora });
       setPreview(resultado); setGuardado(true);
       try { await onActualizado?.(); }
       catch { setError('Renovación guardada. Actualiza el listado para ver los nuevos períodos.'); }
@@ -94,8 +95,19 @@ export function DialogRenovacionMembresia({ abierto, membresia, onCerrar, onActu
           <Dato label="Emisión programada" value={fecha(preview.fecha_emision)}/>
           <Dato label="Vencimiento de cuota" value={fecha(preview.fecha_vencimiento)}/>
         </Box>
+        {!guardado && <FormControlLabel sx={{ mt: 1.5 }}
+          control={<Checkbox checked={cobrarAhora} onChange={(e) => setCobrarAhora(e.target.checked)} />}
+          label={<Box>
+            <Typography variant="body2" fontWeight={750}>Cobrar ahora</Typography>
+            <Typography variant="caption" color="text.secondary">
+              El cliente paga hoy: se emite ya la venta para cobrarla en Ventas. Vence el {fecha(preview.fecha_vencimiento)} y el período se activa el {fecha(preview.fecha_inicio)}.
+            </Typography>
+          </Box>} />}
         <Alert severity={guardado ? 'success' : 'info'} sx={{ mt: 2 }}>
-          {guardado ? 'Se agregó un nuevo período y su cuota al contrato original.'
+          {guardado
+            ? (preview?.venta_anticipada
+              ? `Renovación registrada. Venta ${preview.venta_anticipada.numero} por $${Number(preview.venta_anticipada.total || 0).toFixed(2)} lista para cobrar en Ventas → Cuentas abiertas.`
+              : 'Se agregó un nuevo período y su cuota al contrato original.')
             : 'Vista previa calculada por Laravel. No se ha creado ninguna cuota ni venta todavía.'}
         </Alert>
       </> : !integrado ? <Alert severity="info">

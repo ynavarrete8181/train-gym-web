@@ -343,10 +343,13 @@ export const gimnasioServicio = {
     return data.datos;
   },
   anularRenovacion: async (id, periodoId, payload) => (await api.post(`/base/gimnasio/membresias/${id}/renovaciones/${periodoId}/anular`, payload)).data.datos,
-  registrarRenovacionProgramada: async (id) => {
-    const { data } = await api.post(`/base/gimnasio/membresias/${id}/renovacion-programada`);
+  registrarRenovacionProgramada: async (id, payload = {}) => {
+    const { data } = await api.post(`/base/gimnasio/membresias/${id}/renovacion-programada`, payload);
     return data.datos;
   },
+  // Emite por adelantado la venta de una renovación programada para cobrarla hoy en Ventas.
+  cobrarRenovacionAnticipada: async (id, periodoId) =>
+    (await api.post(`/base/gimnasio/membresias/${id}/renovaciones/${periodoId}/cobro-anticipado`)).data.datos,
   renovarMembresia: async (id) => {
     const { data } = await api.post(`/base/gimnasio/membresias/${id}/renovar`);
     return data;
