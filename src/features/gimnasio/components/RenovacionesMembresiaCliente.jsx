@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, IconButton, Stack,
+import { Alert, Box, Button, Chip, CircularProgress, IconButton, Stack,
   TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import { ModalConfirmacion } from '../../../components/common/ModalConfirmacion.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { useTablaLocal } from '../../../components/tables/useTablaLocal.js';
@@ -25,6 +27,9 @@ const COLUMNAS_RENOVACIONES = {
   importe: (item) => importe(item.detalle?.precio),
 };
 const OPCIONES_RENOVACIONES = { sinOrdenar: ['fecha', 'vigencia'] };
+const hoyLocal = () => new Date().toLocaleDateString('en-CA');
+const mensajeError = e => Object.values(e?.response?.data?.errors || {}).flat().find(Boolean)
+  || e?.response?.data?.mensaje || 'No se pudo emitir la venta de la renovación.';
 
 export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
   const [historial, setHistorial] = useState([]);
@@ -34,6 +39,9 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
   const [busqueda, setBusqueda] = useState('');
   const [vista, setVista] = useState('listado');
   const [seleccionada, setSeleccionada] = useState(null);
+  const [porCobrar, setPorCobrar] = useState(null);
+  const [emitiendo, setEmitiendo] = useState(false);
+  const [aviso, setAviso] = useState('');
   const id = membresia?.id;
   const esPaseDiario = String(membresia?.plan_tipo_producto || membresia?.tipo_producto || '').toUpperCase() === 'PASE_DIARIO';
   const estadoContrato = String(membresia?.estado || '').toUpperCase();
@@ -77,10 +85,46 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
   const ultimaVigente = [...historial].filter((item) => !anulacionDe(item))
     .sort((a, b) => Number(b.detalle?.numero_periodo_nuevo || 0) - Number(a.detalle?.numero_periodo_nuevo || 0))[0];
   const periodoDe = (item) => (membresia?.periodos || []).find((p) => Number(p.id) === Number(item?.detalle?.periodo_id));
+  const programado = (p) => String(p?.estado || '').toUpperCase() === 'PROGRAMADO';
+  const noEmpieza = (p) => String(p?.fecha_inicio || '').slice(0, 10) > hoyLocal();
   const puedeAnular = (item) => {
     if (!item || anulacionDe(item) || item !== ultimaVigente) return false;
     const p = periodoDe(item);
-    return !p || (String(p.estado || '').toUpperCase() === 'PROGRAMADO' && !p.venta_id);
+    // Sin venta, o con un cobro anticipado aún sin pagar de un período que no empieza.
+    return !p || (programado(p) && (!p.venta_id
+      || (String(p.venta_estado || '').toUpperCase() === 'PENDIENTE' && noEmpieza(p))));
+  };
+  // Cobro por adelantado: renovación programada, sin venta y que todavía no empieza.
+  const puedeCobrarAntes = (item) => {
+    const p = periodoDe(item);
+    return Boolean(p && !anulacionDe(item) && programado(p) && !p.venta_id && noEmpieza(p)
+      && String(membresia?.estado || '').toUpperCase() === 'ACTIVA');
+  };
+  const cobroDe = (item) => {
+    const p = periodoDe(item);
+    if (!p?.venta_id || anulacionDe(item)) return null;
+    const estado = String(p.venta_estado || '').toUpperCase();
+    // El importe de la venta ya trae el descuento del período.
+    const total = p.venta_total != null ? ` ${importe(p.venta_total)}` : '';
+    return estado === 'PAGADA' ? { label: `Pagada${total}`, color: 'success' }
+      : estado === 'PENDIENTE' || estado === 'PARCIAL' ? { label: `Por cobrar${total}`, color: 'warning' } : null;
+  };
+  const emitirCobro = async () => {
+    const p = periodoDe(porCobrar);
+    if (!p) return;
+    setEmitiendo(true); setError(''); setAviso('');
+    try {
+      const venta = await gimnasioServicio.cobrarRenovacionAnticipada(id, p.id);
+      setAviso(`Venta ${venta?.numero} por ${importe(venta?.total)} emitida. Cóbrala en Ventas → Cuentas abiertas.`);
+      setPorCobrar(null);
+      await onActualizado?.();
+      await cargar();
+    } catch (e) {
+      setError(mensajeError(e));
+      setPorCobrar(null);
+    } finally {
+      setEmitiendo(false);
+    }
   };
 
   return <Box sx={{ width: '100%', minWidth: 0 }}>
@@ -97,6 +141,12 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
       anulacion={anulacionDe(seleccionada)} puedeAnular={puedeAnular(seleccionada)} membresia={membresia}
       onCerrar={() => { setSeleccionada(null); setVista('listado'); }}
       onAnulada={async () => { setSeleccionada(null); setVista('listado'); await onActualizado?.(); await cargar(); }} />
+    <ModalConfirmacion open={Boolean(porCobrar)} cargando={emitiendo}
+      titulo="Cobrar renovación por adelantado"
+      descripcion={porCobrar ? `Se emitirá ya la venta del período ${porCobrar.detalle?.numero_periodo_nuevo} (${fecha(porCobrar.detalle?.fecha_inicio)} – ${fecha(porCobrar.detalle?.fecha_fin)}) para cobrarla hoy en Ventas. Vence el día que empieza el período, así que no figura vencida; el período se activa en su fecha de inicio.` : ''}
+      icono={<PaymentsOutlinedIcon />} textoConfirmar="Sí, emitir venta"
+      onClose={() => setPorCobrar(null)} onConfirmar={emitirCobro} />
+    {aviso && <Alert severity="success" sx={{ mb: 1.5 }} onClose={() => setAviso('')}>{aviso}</Alert>}
     {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
     {cargando && <Stack direction="row" gap={1} sx={{ alignItems: 'center', mb: 1 }}>
       <CircularProgress size={18}/><Typography variant="body2">Consultando renovaciones…</Typography>
@@ -122,13 +172,22 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
             <TableCell>{fecha(item.fecha)}</TableCell>
             <TableCell>{d.numero_periodo_nuevo ?? '—'}</TableCell>
             <TableCell>{fecha(d.fecha_inicio)} – {fecha(d.fecha_fin)}</TableCell>
-            <TableCell>{importe(d.precio)}{anulacionDe(item) ? <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>· Anulada</Typography> : null}</TableCell>
-            <TableCell align="center"><Tooltip title="Ver renovación">
-              <IconButton aria-label="Ver renovación" size="small" sx={dbanuStyles.actionView}
-                onClick={() => { setSeleccionada(item); setVista('detalle'); }}>
-                <VisibilityOutlinedIcon sx={{ fontSize: 18 }}/>
-              </IconButton>
-            </Tooltip></TableCell>
+            <TableCell>{importe(d.precio)}{anulacionDe(item) ? <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>· Anulada</Typography> : null}
+              {cobroDe(item) && <Chip size="small" variant="outlined" color={cobroDe(item).color} label={cobroDe(item).label} sx={{ ml: 1 }} />}</TableCell>
+            <TableCell align="center"><Stack direction="row" spacing={0.5} sx={{ justifyContent: 'center' }}>
+              {puedeCobrarAntes(item) && <Tooltip title="Cobrar por adelantado">
+                <IconButton aria-label="Cobrar por adelantado" size="small" sx={dbanuStyles.actionEdit}
+                  onClick={() => setPorCobrar(item)}>
+                  <PaymentsOutlinedIcon sx={{ fontSize: 18 }}/>
+                </IconButton>
+              </Tooltip>}
+              <Tooltip title="Ver renovación">
+                <IconButton aria-label="Ver renovación" size="small" sx={dbanuStyles.actionView}
+                  onClick={() => { setSeleccionada(item); setVista('detalle'); }}>
+                  <VisibilityOutlinedIcon sx={{ fontSize: 18 }}/>
+                </IconButton>
+              </Tooltip>
+            </Stack></TableCell>
           </TableRow>;
         })}
         {!cargando && !visibles.length && <TableRow>
