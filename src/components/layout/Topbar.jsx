@@ -146,7 +146,7 @@ export function Topbar({ onAbrirMenu, sidebarWidth, vistaActual, tituloVista: ti
               <Box sx={{ width: 8, height: 8, mt: .7, borderRadius: '50%', bgcolor: aviso.leido ? 'transparent' : uiTokens.colores.primario, flex: '0 0 auto' }} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontSize: 12, fontWeight: aviso.leido ? 700 : 900, color: 'text.primary' }}>{aviso.titulo}</Typography>
-                {aviso.mensaje ? <Typography sx={{ mt: .25, fontSize: 11.5, whiteSpace: 'normal', color: 'text.secondary' }}>{aviso.mensaje}</Typography> : null}
+                {aviso.mensaje ? <Typography sx={{ mt: .25, fontSize: 11.5, whiteSpace: 'pre-line', color: 'text.secondary' }}>{aviso.mensaje}</Typography> : null}
               </Box>
             </MenuItem>
           )) : <MenuItem disabled><Typography sx={{ fontSize: 12 }}>No tienes notificaciones.</Typography></MenuItem>}
