@@ -176,13 +176,17 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
   // Al seleccionar al cliente, mostrar en el catálogo sus pases asignados
   // con el precio y descuento de la sede del turno ANTES de añadir al carrito.
   useEffect(() => {
-    if (!cliente?.id || !contexto.turno?.id || esCuentaAbierta) {
+    // En una cuenta abierta solo se cotiza su pase, para mostrar su descuento como en una venta nueva.
+    const paseDeLaCuenta = esCuentaAbierta && ventaInicial?.membresia_id
+      ? (contexto.membresias || []).find((m) => Number(m.id) === Number(ventaInicial.membresia_id) && m.tipo_producto === 'PASE_DIARIO')
+      : null;
+    if (!cliente?.id || !contexto.turno?.id || (esCuentaAbierta && !paseDeLaCuenta)) {
       setCotizacionesCliente({});
       return undefined;
     }
     let activo = true;
     setCotizacionesCliente({});
-    const asignadas = (contexto.membresias || []).filter((m) =>
+    const asignadas = paseDeLaCuenta ? [paseDeLaCuenta] : (contexto.membresias || []).filter((m) =>
       Number(m.cliente_id) === Number(cliente.id) && m.cobro_disponible !== false);
     Promise.all(asignadas.map(async (m) => {
       try {
@@ -309,7 +313,16 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
 
     if (paseEnCatalogo) {
       // El pase de la cuenta, para agregarle otro día con el mismo botón «Agregar».
-      items = [{ ...paseCuenta, venta_id: null, venta_estado: null, cobro_disponible: true }];
+      const cotizacion = cotizacionesCliente[paseCuenta.id]?.datos;
+      items = [{
+        ...paseCuenta, venta_id: null, venta_estado: null, cobro_disponible: true,
+        precio: cotizacion?.precio_base ?? paseCuenta.precio,
+        precio_final: cotizacion?.total,
+        descuento_aplicado: cotizacion?.importe_descuento,
+        descuento_programado: cotizacion?.beneficio_programado,
+        beneficio_estado: cotizacion?.beneficio_estado,
+        error_cotizacion: cotizacionesCliente[paseCuenta.id]?.error,
+      }];
     } else if (esCuentaAbierta) {
       items = contexto.productos || [];
       if (categoriaProducto !== 'TODAS') {
