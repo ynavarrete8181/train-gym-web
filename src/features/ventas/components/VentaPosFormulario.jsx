@@ -512,7 +512,8 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
     } catch (error) {
       const errores = error.response?.data?.errors;
       const primero = errores ? Object.values(errores).flat()[0] : null;
-      avisar(primero || error.response?.data?.mensaje || 'No se pudo registrar la venta.', 'error');
+      // Una regla de la venta (422) es una advertencia a corregir, no una falla del sistema.
+      avisar(primero || error.response?.data?.mensaje || 'No se pudo registrar la venta.', error.response?.status === 422 ? 'warning' : 'error');
     } finally {
       setGuardando(false);
     }
