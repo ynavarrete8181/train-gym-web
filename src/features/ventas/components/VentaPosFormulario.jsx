@@ -43,6 +43,12 @@ import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { uiTokens } from '../../../styles/uiTokens.js';
 import { ventaServicio } from '../services/ventaServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+
+const DIAS_ATRAS_PASE = 7;
+const sumarDias = (iso, dias) => {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+};
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
@@ -96,6 +102,10 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
   const [cotizacionesCliente, setCotizacionesCliente] = useState({});
   const [cotizandoBeneficio, setCotizandoBeneficio] = useState(false);
   const [errorBeneficio, setErrorBeneficio] = useState('');
+  // Pases diarios con fecha de uso: cada línea se cotiza con el descuento vigente en su día.
+  const [cotizacionesPases, setCotizacionesPases] = useState({});
+  const [cotizandoPases, setCotizandoPases] = useState(false);
+  const [errorPases, setErrorPases] = useState('');
   const [impuesto, setImpuesto] = useState(0);
   const [observaciones, setObservaciones] = useState('');
   const [observacionesAuto, setObservacionesAuto] = useState(true);
@@ -191,9 +201,35 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
     return () => { activo = false; };
   }, [cliente?.id, contexto.membresias, contexto.turno?.id, esCuentaAbierta]);
 
-  const itemConBeneficio = useMemo(() => carrito.find((item) =>
-    (item.tipo === 'PASE_DIARIO' || (item.tipo === 'MEMBRESIA' && item.membresia_id))
-  ), [carrito]);
+  const itemConBeneficio = useMemo(() => carrito.find((item) => item.tipo === 'MEMBRESIA' && item.membresia_id), [carrito]);
+  const lineasPase = useMemo(() => carrito.filter((item) => item.tipo === 'PASE_DIARIO'), [carrito]);
+  const clavePases = cliente?.id && lineasPase.length
+    ? `${cliente.id}|${lineasPase.map((l) => `${l.referencia_id}:${l.fecha_uso}`).join(',')}` : '';
+
+  useEffect(() => {
+    if (!clavePases || esCuentaAbierta) {
+      setCotizacionesPases({}); setErrorPases(''); setCotizandoPases(false);
+      return undefined;
+    }
+    let activo = true;
+    setCotizandoPases(true); setErrorPases('');
+    Promise.all(lineasPase.map(async (linea) => {
+      const res = await ventaServicio.cotizarBeneficioPos({ cliente_id: cliente.id, plan_id: linea.referencia_id, fecha_uso: linea.fecha_uso });
+      return [linea.clave, res.datos || res];
+    })).then((resultados) => {
+      if (!activo) return;
+      const mapa = Object.fromEntries(resultados);
+      setCotizacionesPases(mapa);
+      setDescuento(Math.round(resultados.reduce((acc, [, c]) => acc + Number(c.importe_descuento || 0), 0) * 100) / 100);
+      setCarrito((actual) => actual.map((fila) => (mapa[fila.clave] && Number(fila.precio_unitario) !== Number(mapa[fila.clave].precio_base)
+        ? { ...fila, precio_unitario: Number(mapa[fila.clave].precio_base), total_linea: Number(mapa[fila.clave].precio_base) } : fila)));
+    }).catch((error) => {
+      if (!activo) return;
+      const errores = error.response?.data?.errors;
+      setErrorPases((errores ? Object.values(errores).flat()[0] : null) || error.response?.data?.mensaje || 'No se pudo cotizar el pase.');
+    }).finally(() => { if (activo) setCotizandoPases(false); });
+    return () => { activo = false; };
+  }, [clavePases, esCuentaAbierta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const claveBeneficio = !esCuentaAbierta && itemConBeneficio && cliente
     ? `${cliente.id}:${itemConBeneficio.referencia_id}:${itemConBeneficio.membresia_id || ''}`
@@ -204,7 +240,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
       setBeneficioPos(null);
       setErrorBeneficio('');
       setCotizandoBeneficio(false);
-      if (!esCuentaAbierta) setDescuento(0);
+      if (!esCuentaAbierta && !lineasPase.length) setDescuento(0);
       return undefined;
     }
     let activo = true;
@@ -294,8 +330,14 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
     );
   }, [tipo, contexto, busqueda, esCuentaAbierta, categoriaProducto, cliente, cotizacionesCliente]);
 
-  const agregar = (item) => {
-    const tipoActual = esCuentaAbierta ? 'PRODUCTO' : tipo;
+  const agregar = (itemCatalogo) => {
+    let item = itemCatalogo;
+    let tipoActual = esCuentaAbierta ? 'PRODUCTO' : tipo;
+    // El pase asignado al cliente (pestaña Membresías) se agrega como pase con día de uso.
+    if (tipoActual === 'MEMBRESIA' && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador) {
+      item = { ...item, id: item.plan_id };
+      tipoActual = 'PASE_DIARIO';
+    }
 
     if (tipoActual === 'PASE_DIARIO') {
       if (!cliente) {
@@ -306,13 +348,37 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
         avisar('El Pase Diario Dirigido necesita entrenador y horario. Asígnalo desde Membresías antes de cobrar.', 'warning');
         return;
       }
-      if (carrito.length > 0) {
-        avisar('Para crear el acceso de un día, vende el Pase Diario por separado.', 'warning');
+      if (carrito.some((fila) => fila.tipo === 'MEMBRESIA')) {
+        avisar('Cobra los pases diarios en una venta distinta a la de una membresía.', 'warning');
         return;
       }
+      if (carrito.some((fila) => fila.tipo === 'PASE_DIARIO' && Number(fila.referencia_id) !== Number(item.id))) {
+        avisar('En una venta, los pases diarios deben ser del mismo tipo.', 'warning');
+        return;
+      }
+      if (item.precio === null || item.precio === undefined || Number(item.precio) <= 0) {
+        avisar('Este pase aún no tiene un precio configurado para la sede.', 'warning');
+        return;
+      }
+      // Cada pase es un día: el primero es hoy y los siguientes, los días anteriores libres.
+      const usadas = new Set(carrito.filter((fila) => fila.tipo === 'PASE_DIARIO').map((fila) => fila.fecha_uso));
+      let fecha = hoyEcuador();
+      for (let i = 0; i < DIAS_ATRAS_PASE && usadas.has(fecha); i += 1) fecha = sumarDias(fecha, -1);
+      if (usadas.has(fecha)) {
+        avisar(`Ya agregaste pases para los últimos ${DIAS_ATRAS_PASE + 1} días.`, 'warning');
+        return;
+      }
+      setCarrito((actual) => [...actual, {
+        clave: `PASE_DIARIO-${item.id}-${Date.now()}`,
+        tipo: 'PASE_DIARIO', referencia_id: item.id, membresia_id: null, producto_id: null,
+        descripcion: item.nombre, cantidad: 1,
+        precio_unitario: Number(item.precio), total_linea: Number(item.precio),
+        bloqueado: true, fecha_uso: fecha,
+      }]);
+      return;
     }
-    if (carrito.some((fila) => fila.tipo === 'PASE_DIARIO')) {
-      avisar('El Pase Diario se vende individualmente. Finaliza este pase antes de añadir otro ítem.', 'warning');
+    if (tipoActual === 'MEMBRESIA' && carrito.some((fila) => fila.tipo === 'PASE_DIARIO')) {
+      avisar('Cobra los pases diarios en una venta distinta a la de una membresía.', 'warning');
       return;
     }
 
@@ -391,6 +457,10 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
     }
     if (claveBeneficio && (cotizandoBeneficio || beneficioPos?.clave !== claveBeneficio || errorBeneficio)) {
       avisar(errorBeneficio || 'Se está verificando la tarifa y el beneficio. Intenta nuevamente.', 'warning');
+      return;
+    }
+    if (lineasPase.length && (cotizandoPases || errorPases)) {
+      avisar(errorPases || 'Se está verificando la tarifa y el descuento de los pases. Intenta nuevamente.', 'warning');
       return;
     }
     if (cobrar) {
@@ -697,10 +767,26 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                             <Typography variant="body2" fontWeight={900}>{item.descripcion}</Typography>
                             <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                               <Typography variant="caption" color="text.secondary">{dinero(item.precio_unitario)} unitario</Typography>
-                              {item.bloqueado ? <Chip size="small" label="Cargo original" variant="outlined" sx={{ height: 20, fontSize: 10 }} /> : null}
+                              {item.bloqueado && item.tipo !== 'PASE_DIARIO' ? <Chip size="small" label="Cargo original" variant="outlined" sx={{ height: 20, fontSize: 10 }} /> : null}
+                              {item.tipo === 'PASE_DIARIO' && Number(cotizacionesPases[item.clave]?.importe_descuento || 0) > 0
+                                ? <Chip size="small" color="success" variant="outlined" label={`Desc. ${dinero(cotizacionesPases[item.clave].importe_descuento)}`} sx={{ height: 20, fontSize: 10 }} /> : null}
                             </Stack>
+                            {item.tipo === 'PASE_DIARIO' && (
+                              <TextField size="small" type="date" label="Día de uso" value={item.fecha_uso || ''} sx={{ mt: .8, maxWidth: 190 }}
+                                onChange={(e) => {
+                                  const fecha = e.target.value;
+                                  if (!fecha) return;
+                                  if (carrito.some((fila) => fila.tipo === 'PASE_DIARIO' && fila.clave !== item.clave && fila.fecha_uso === fecha)) {
+                                    avisar('Ya hay un pase para ese día en la venta.', 'warning');
+                                    return;
+                                  }
+                                  setCarrito((actual) => actual.map((fila) => (fila.clave === item.clave ? { ...fila, fecha_uso: fecha } : fila)));
+                                }}
+                                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: sumarDias(hoyEcuador(), -DIAS_ATRAS_PASE), max: hoyEcuador() } }}
+                                helperText={item.fecha_uso === hoyEcuador() ? 'Da acceso hoy' : 'Día anterior: no da acceso'} />
+                            )}
                           </Box>
-                          {!item.bloqueado ? (
+                          {!item.bloqueado || item.tipo === 'PASE_DIARIO' ? (
                             <Tooltip title="Quitar"><IconButton size="small" color="error" onClick={() => setCarrito((actual) => actual.filter((fila) => fila.clave !== item.clave))}><DeleteOutlineOutlinedIcon fontSize="small" /></IconButton></Tooltip>
                           ) : null}
                         </Box>
@@ -718,8 +804,10 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                 <Divider sx={{ my: 1.4 }} />
                 <Stack spacing={.75}>
                   <ResumenFila label="Subtotal" valor={dinero(subtotal)} />
-                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 105px', gap: 1, alignItems: 'center' }}><Typography variant="body2" color="text.secondary">{claveBeneficio && Number(descuento) > 0 ? 'Descuento · beneficio vigente' : 'Descuento'}</Typography><TextField size="small" type="number" value={descuento} onChange={(e) => setDescuento(e.target.value)} disabled={Boolean(claveBeneficio)} helperText={claveBeneficio ? 'Automático' : ''} slotProps={{ htmlInput: { min: 0 } }} /></Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 105px', gap: 1, alignItems: 'center' }}><Typography variant="body2" color="text.secondary">{claveBeneficio && Number(descuento) > 0 ? 'Descuento · beneficio vigente' : 'Descuento'}</Typography><TextField size="small" type="number" value={descuento} onChange={(e) => setDescuento(e.target.value)} disabled={Boolean(claveBeneficio) || lineasPase.length > 0} helperText={claveBeneficio || lineasPase.length ? 'Automático' : ''} slotProps={{ htmlInput: { min: 0 } }} /></Box>
                   {cotizandoBeneficio && <Alert severity="info" sx={{ py: 0 }}>Validando precio y descuento del deportista...</Alert>}
+                  {cotizandoPases && <Alert severity="info" sx={{ py: 0 }}>Validando tarifa y descuento de cada pase...</Alert>}
+                  {errorPases && <Alert severity="warning" sx={{ py: 0 }}>{errorPases}</Alert>}
                   {errorBeneficio && <Alert severity="warning" sx={{ py: 0 }}>{errorBeneficio}</Alert>}
                   {beneficioPos?.clave === claveBeneficio && beneficioPos?.beneficio_programado && (
                     <Alert severity="warning" sx={{ py: .4 }}>
@@ -767,7 +855,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                   <Button
                     variant="outlined"
                     startIcon={<ScheduleOutlinedIcon />}
-                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id}
+                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || cotizandoPases || Boolean(errorPases) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id}
                     onClick={() => guardar(false)}
                     sx={dbanuStyles.backButton}
                   >
@@ -776,7 +864,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                   <Button
                     variant="outlined"
                     startIcon={guardando ? <CircularProgress size={17} color="inherit" /> : <PointOfSaleOutlinedIcon />}
-                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id || totalPagos <= 0 || excedentePagos > 0}
+                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || cotizandoPases || Boolean(errorPases) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id || totalPagos <= 0 || excedentePagos > 0}
                     onClick={() => guardar(true)}
                     sx={dbanuStyles.saveButton}
                   >
