@@ -203,12 +203,18 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
 
   const itemConBeneficio = useMemo(() => carrito.find((item) => item.tipo === 'MEMBRESIA' && item.membresia_id), [carrito]);
   const lineasPase = useMemo(() => carrito.filter((item) => item.tipo === 'PASE_DIARIO'), [carrito]);
+  // Cuenta abierta de un pase diario: su pase, para agregarle más días.
+  const paseCuenta = useMemo(() => (esCuentaAbierta && ventaInicial?.membresia_id
+    ? (contexto.membresias || []).find((m) => Number(m.id) === Number(ventaInicial.membresia_id) && m.tipo_producto === 'PASE_DIARIO' && !m.requiere_entrenador) || null
+    : null), [esCuentaAbierta, ventaInicial?.membresia_id, contexto.membresias]);
   const clavePases = cliente?.id && lineasPase.length
     ? `${cliente.id}|${lineasPase.map((l) => `${l.referencia_id}:${l.fecha_uso}`).join(',')}` : '';
 
   useEffect(() => {
-    if (!clavePases || esCuentaAbierta) {
+    const descuentoBase = esCuentaAbierta ? Number(ventaInicial?.descuento || 0) : 0;
+    if (!clavePases) {
       setCotizacionesPases({}); setErrorPases(''); setCotizandoPases(false);
+      if (esCuentaAbierta && contexto.turno?.id) setDescuento(descuentoBase);
       return undefined;
     }
     let activo = true;
@@ -220,7 +226,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
       if (!activo) return;
       const mapa = Object.fromEntries(resultados);
       setCotizacionesPases(mapa);
-      setDescuento(Math.round(resultados.reduce((acc, [, c]) => acc + Number(c.importe_descuento || 0), 0) * 100) / 100);
+      setDescuento(Math.round((descuentoBase + resultados.reduce((acc, [, c]) => acc + Number(c.importe_descuento || 0), 0)) * 100) / 100);
       setCarrito((actual) => actual.map((fila) => (mapa[fila.clave] && Number(fila.precio_unitario) !== Number(mapa[fila.clave].precio_base)
         ? { ...fila, precio_unitario: Number(mapa[fila.clave].precio_base), total_linea: Number(mapa[fila.clave].precio_base) } : fila)));
     }).catch((error) => {
@@ -291,11 +297,20 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
   const observacionesVista = observacionesAuto ? observacionSugerida : observaciones;
 
 
+  const paseEnCatalogo = esCuentaAbierta && Boolean(paseCuenta) && tipo === 'MEMBRESIA';
+  const tipoCatalogo = esCuentaAbierta ? (paseEnCatalogo ? 'MEMBRESIA' : 'PRODUCTO') : tipo;
+  const tiposCatalogo = esCuentaAbierta
+    ? (paseCuenta ? tipos.filter((t) => ['MEMBRESIA', 'PRODUCTO'].includes(t.value)) : [])
+    : tiposVisibles;
+
   const disponibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
     let items = [];
 
-    if (esCuentaAbierta) {
+    if (paseEnCatalogo) {
+      // El pase de la cuenta, para agregarle otro día con el mismo botón «Agregar».
+      items = [{ ...paseCuenta, venta_id: null, venta_estado: null, cobro_disponible: true }];
+    } else if (esCuentaAbierta) {
       items = contexto.productos || [];
       if (categoriaProducto !== 'TODAS') {
         items = items.filter((item) => item.categoria === categoriaProducto);
@@ -328,13 +343,15 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
         .toLowerCase()
         .includes(texto),
     );
-  }, [tipo, contexto, busqueda, esCuentaAbierta, categoriaProducto, cliente, cotizacionesCliente]);
+  }, [tipo, contexto, busqueda, esCuentaAbierta, categoriaProducto, cliente, cotizacionesCliente, paseEnCatalogo, paseCuenta]);
 
   const agregar = (itemCatalogo) => {
     let item = itemCatalogo;
-    let tipoActual = esCuentaAbierta ? 'PRODUCTO' : tipo;
-    // El pase asignado al cliente (pestaña Membresías) se agrega como pase con día de uso.
-    if (tipoActual === 'MEMBRESIA' && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador) {
+    let tipoActual = tipoCatalogo;
+    // El pase asignado al cliente (pestaña Membresías o cuenta abierta) se agrega como pase con día de uso.
+    let paseMembresiaId = null;
+    if ((tipoActual === 'MEMBRESIA' || esCuentaAbierta) && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador) {
+      paseMembresiaId = item.id;
       item = { ...item, id: item.plan_id };
       tipoActual = 'PASE_DIARIO';
     }
@@ -348,7 +365,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
         avisar('El Pase Diario Dirigido necesita entrenador y horario. Asígnalo desde Membresías antes de cobrar.', 'warning');
         return;
       }
-      if (carrito.some((fila) => fila.tipo === 'MEMBRESIA')) {
+      if (carrito.some((fila) => fila.tipo === 'MEMBRESIA' && Number(fila.membresia_id) !== Number(paseMembresiaId))) {
         avisar('Cobra los pases diarios en una venta distinta a la de una membresía.', 'warning');
         return;
       }
@@ -361,7 +378,14 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
         return;
       }
       // Cada pase es un día: el primero es hoy y los siguientes, los días anteriores libres.
-      const usadas = new Set(carrito.filter((fila) => fila.tipo === 'PASE_DIARIO').map((fila) => fila.fecha_uso));
+      // Días ya ocupados: los nuevos del carrito y los ya cargados en la cuenta («· uso dd/mm/aaaa»).
+      const usadas = new Set(carrito.flatMap((fila) => {
+        if (fila.tipo === 'PASE_DIARIO') return [fila.fecha_uso];
+        const m = String(fila.descripcion || '').match(/uso (\d{2})\/(\d{2})\/(\d{4})/);
+        return m ? [`${m[3]}-${m[2]}-${m[1]}`] : [];
+      }));
+      // También los días que el cliente ya tiene registrados en otras ventas.
+      (itemCatalogo.dias_registrados || []).forEach((dia) => usadas.add(String(dia).slice(0, 10)));
       let fecha = hoyEcuador();
       for (let i = 0; i < DIAS_ATRAS_PASE && usadas.has(fecha); i += 1) fecha = sumarDias(fecha, -1);
       if (usadas.has(fecha)) {
@@ -371,7 +395,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
       setCarrito((actual) => [...actual, {
         clave: `PASE_DIARIO-${item.id}-${Date.now()}`,
         tipo: 'PASE_DIARIO', referencia_id: item.id, membresia_id: null, producto_id: null,
-        descripcion: item.nombre, cantidad: 1,
+        descripcion: item.codigo ? `${item.nombre} · ${item.codigo}` : item.nombre, cantidad: 1,
         precio_unitario: Number(item.precio), total_linea: Number(item.precio),
         bloqueado: true, fecha_uso: fecha,
       }]);
@@ -658,11 +682,24 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
             </SeccionPos>
 
             <SeccionPos
-              titulo={esCuentaAbierta ? `Productos · ${turno?.sede_nombre || 'sede actual'}` : `Catálogo · ${turno?.sede_nombre || 'sede actual'}`}
+              titulo={esCuentaAbierta && !paseCuenta ? `Productos · ${turno?.sede_nombre || 'sede actual'}` : `Catálogo · ${turno?.sede_nombre || 'sede actual'}`}
               icono={<AppsOutlinedIcon />}
-              descripcion={esCuentaAbierta ? 'Productos disponibles del inventario de esta sede.' : 'Servicios, productos y opciones disponibles para esta sede.'}
+              descripcion={esCuentaAbierta && !paseCuenta ? 'Productos disponibles del inventario de esta sede.' : 'Servicios, productos y opciones disponibles para esta sede.'}
             >
-              {esCuentaAbierta ? (
+              {esCuentaAbierta && paseCuenta ? (
+                <ToggleButtonGroup
+                  value={tipo}
+                  exclusive
+                  onChange={(_, value) => { if (value) { setTipo(value); setBusqueda(''); } }}
+                  size="small"
+                  sx={{ mb: 1.4, display: 'flex', flexWrap: 'wrap', gap: .75, '& .MuiToggleButtonGroup-grouped': { minHeight: 38, border: '1px solid #e1e5ea !important', borderRadius: '9px !important', px: 1.5, py: .7, textTransform: 'none', fontWeight: 900, color: '#4b5563', bgcolor: '#f8fafc', transition: 'all .18s ease', '&:hover': { borderColor: `${DORADO_REVIVE} !important`, bgcolor: DORADO_SUAVE, color: DORADO_REVIVE_OSCURO }, '&.Mui-selected': { background: `linear-gradient(135deg, ${DORADO_REVIVE} 0%, ${DORADO_REVIVE_OSCURO} 100%)`, borderColor: `${DORADO_REVIVE} !important`, color: '#fff', boxShadow: '0 6px 14px rgba(184, 138, 0, .22)', '&:hover': { bgcolor: DORADO_REVIVE_OSCURO, color: '#fff' } } } }}
+                >
+                  {tiposCatalogo.map((item) => (
+                    <ToggleButton key={item.value} value={item.value}>{item.icono}<Typography variant="caption" sx={{ ml: .55, fontWeight: 900 }}>{item.label}</Typography></ToggleButton>
+                  ))}
+                </ToggleButtonGroup>
+              ) : null}
+              {esCuentaAbierta && !paseEnCatalogo ? (
                 <ToggleButtonGroup
                   value={categoriaProducto}
                   exclusive
@@ -678,7 +715,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                     </ToggleButton>
                   ))}
                 </ToggleButtonGroup>
-              ) : (
+              ) : esCuentaAbierta ? null : (
                 <ToggleButtonGroup
                   value={tipo}
                   exclusive
@@ -698,7 +735,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                   onChange={(e) => setBusqueda(e.target.value)}
                   size="small"
                   fullWidth
-                  placeholder={esCuentaAbierta ? 'Buscar producto...' : `Buscar ${tiposVisibles.find((item) => item.value === tipo)?.label?.toLowerCase() || 'ítem'}...`}
+                  placeholder={esCuentaAbierta && !paseEnCatalogo ? 'Buscar producto...' : `Buscar ${tiposCatalogo.find((item) => item.value === tipoCatalogo)?.label?.toLowerCase() || 'ítem'}...`}
                   slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchOutlinedIcon fontSize="small" sx={{ color: DORADO_REVIVE }} /></InputAdornment> } }}
                 />
                 {!esCuentaAbierta && tipo === 'MEMBRESIA' ? (
@@ -723,8 +760,9 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                     })}
                   </Alert>
                 ) : null}
+                
                 <Box sx={{ mt: 1.65, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 1.15, justifyContent: 'start', maxHeight: { lg: 'calc(100vh - 355px)', xs: 520 }, overflowY: 'auto', pr: .5 }}>
-                  {disponibles.map((item) => <CatalogoCard key={`${esCuentaAbierta ? 'PRODUCTO' : tipo}-${item.id}`} item={item} tipo={esCuentaAbierta ? 'PRODUCTO' : tipo} onAgregar={() => agregar(item)} />)}
+                  {disponibles.map((item) => <CatalogoCard key={`${tipoCatalogo}-${item.id}`} item={item} tipo={tipoCatalogo} onAgregar={() => agregar(item)} />)}
                 </Box>
                 {disponibles.length === 0 ? <Box sx={{ textAlign: 'center', py: 5 }}><Typography variant="body2" color="text.secondary">No hay ítems disponibles para este filtro.</Typography></Box> : null}
               </>
