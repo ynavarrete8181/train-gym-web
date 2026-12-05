@@ -70,6 +70,7 @@ const nombresPaginas = {
   VentasResponsablePage: 'Ventas y cobros por usuario',
   MembresiasNuevasRenovacionesPage: 'Membresías nuevas y renovaciones',
   MembresiasPorVencerPage: 'Membresías por vencer',
+  RenovacionesMembresiasPage: 'Renovaciones de membresías',
   ConciliacionCajaPage: 'Conciliación de caja',
   ProductosServiciosVendidosPage: 'Productos y servicios vendidos',
   DispositivosAccesoPage: 'Dispositivos',
