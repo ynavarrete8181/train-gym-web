@@ -63,6 +63,9 @@ export function ConfiguracionContrato({ membresia, onActualizado }) {
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
           7 días antes del fin, si las cuotas están pagadas, se programa un período más. Se cobra en Ventas; sin pago no hay acceso.
         </Typography>
+        {String(membresia.estado || '').toUpperCase() === 'VENCIDA' && <Alert severity="warning" sx={{ mt: 1 }}>
+          Este contrato está vencido: encenderla no lo renueva. Usa «Añadir» en Renovaciones para renovarlo.
+        </Alert>}
       </Box>}
     </Box>
     {cambiado && <>

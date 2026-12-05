@@ -342,6 +342,11 @@ export const gimnasioServicio = {
     const { data } = await api.get(`/base/gimnasio/membresias/${id}/renovacion-programada/preview`);
     return data.datos;
   },
+  // Contrato vencido hace pocos días: vista previa y renovación sobre el mismo contrato.
+  previsualizarRenovacionVencida: async (id, desde = 'SIGUIENTE') =>
+    (await api.get(`/base/gimnasio/membresias/${id}/renovacion-vencida/preview`, { params: { desde } })).data.datos,
+  renovarVencida: async (id, payload) =>
+    (await api.post(`/base/gimnasio/membresias/${id}/renovacion-vencida`, payload)).data.datos,
   anularRenovacion: async (id, periodoId, payload) => (await api.post(`/base/gimnasio/membresias/${id}/renovaciones/${periodoId}/anular`, payload)).data.datos,
   registrarRenovacionProgramada: async (id, payload = {}) => {
     const { data } = await api.post(`/base/gimnasio/membresias/${id}/renovacion-programada`, payload);
