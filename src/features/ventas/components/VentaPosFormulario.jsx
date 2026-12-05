@@ -44,7 +44,7 @@ import { uiTokens } from '../../../styles/uiTokens.js';
 import { ventaServicio } from '../services/ventaServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 
-const DIAS_ATRAS_PASE = 7;
+const DIAS_ATRAS_PASE = 30;
 const sumarDias = (iso, dias) => {
   const [a, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
