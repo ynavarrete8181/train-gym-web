@@ -44,6 +44,13 @@ const ResumenCobrosTurno = ({ turno }) => {
   );
 };
 
+// El motivo real del backend: una regla (422) trae sus errores por campo; si no, su mensaje.
+const mensajeError = (error, generico) => {
+  const datos = error?.response?.data || {};
+  const errores = datos.errors || datos.errores;
+  return (errores ? Object.values(errores).flat().find(Boolean) : null) || datos.mensaje || datos.message || generico;
+};
+
 export function TurnosCajaPage() {
   const [vista, setVista] = useState('lista');
   const [items, setItems] = useState([]);
@@ -155,7 +162,7 @@ export function TurnosCajaPage() {
       setVista('lista');
       cargar();
     } catch (error) {
-      showNotificacion(error.response?.data?.mensaje || 'No se pudo abrir el turno de caja.', 'error');
+      showNotificacion(mensajeError(error, 'No se pudo abrir el turno de caja.'), error.response?.status === 422 ? 'warning' : 'error');
     } finally {
       setGuardando(false);
     }
@@ -189,7 +196,7 @@ export function TurnosCajaPage() {
       setTurnoCerrar(null);
       cargar();
     } catch (error) {
-      showNotificacion(error.response?.data?.mensaje || 'No se pudo cerrar el turno de caja.', 'error');
+      showNotificacion(mensajeError(error, 'No se pudo cerrar el turno de caja.'), error.response?.status === 422 ? 'warning' : 'error');
     } finally {
       setGuardando(false);
     }
@@ -211,7 +218,7 @@ export function TurnosCajaPage() {
       setTurnoCerrar(null);
       cargar();
     } catch (error) {
-      showNotificacion(error.response?.data?.mensaje || 'No se pudo conciliar el arqueo de caja.', 'error');
+      showNotificacion(mensajeError(error, 'No se pudo conciliar el arqueo de caja.'), error.response?.status === 422 ? 'warning' : 'error');
     } finally {
       setGuardando(false);
     }
