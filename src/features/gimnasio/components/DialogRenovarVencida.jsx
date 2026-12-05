@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
   FormControlLabel, Radio, RadioGroup, TextField, Typography } from '@mui/material';
+import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import UpdateOutlinedIcon from '@mui/icons-material/UpdateOutlined';
 import { BotonCancelar } from '../../../components/common/BotonCancelar.jsx';
 import { BotonGuardar } from '../../../components/common/BotonGuardar.jsx';
@@ -29,6 +30,7 @@ function Dato({ label, value, destacado }) {
  */
 export function DialogRenovarVencida({ abierto, membresia, onCerrar, onActualizado }) {
   const [desde, setDesde] = useState('SIGUIENTE');
+  const [otraFecha, setOtraFecha] = useState('');
   const [automatica, setAutomatica] = useState(true);
   const [motivo, setMotivo] = useState('');
   const [preview, setPreview] = useState(null);
@@ -38,25 +40,29 @@ export function DialogRenovarVencida({ abierto, membresia, onCerrar, onActualiza
   const id = membresia?.id;
 
   useEffect(() => {
-    setDesde('SIGUIENTE'); setAutomatica(true); setMotivo(''); setResultado(null); setError(''); setPreview(null);
+    setDesde('SIGUIENTE'); setOtraFecha(''); setAutomatica(true); setMotivo(''); setResultado(null); setError(''); setPreview(null);
   }, [id, abierto]);
 
   useEffect(() => {
     if (!abierto || !id || resultado) return;
     let vigente = true;
     setProcesando(true); setError('');
-    gimnasioServicio.previsualizarRenovacionVencida(id, desde)
+    gimnasioServicio.previsualizarRenovacionVencida(id, desde === 'OTRA' ? 'SIGUIENTE' : desde, desde === 'OTRA' ? otraFecha || null : null)
       .then((p) => { if (vigente) setPreview(p); })
       .catch((e) => { if (vigente) { setPreview(null); setError(mensajeError(e)); } })
       .finally(() => { if (vigente) setProcesando(false); });
     return () => { vigente = false; };
-  }, [abierto, id, desde, resultado]);
+  }, [abierto, id, desde, otraFecha, resultado]);
 
   const guardar = async () => {
     if (!preview || procesando || motivo.trim().length < 8) return;
     setProcesando(true); setError('');
     try {
-      setResultado(await gimnasioServicio.renovarVencida(id, { desde, renovacion_automatica: automatica, motivo: motivo.trim() }));
+      setResultado(await gimnasioServicio.renovarVencida(id, {
+        desde: desde === 'OTRA' ? 'SIGUIENTE' : desde,
+        fecha_inicio: desde === 'OTRA' ? otraFecha || null : null,
+        renovacion_automatica: automatica, motivo: motivo.trim(),
+      }));
       try { await onActualizado?.(); } catch { /* el listado se refresca al volver a abrir */ }
     } catch (e) {
       setError(mensajeError(e));
@@ -97,7 +103,14 @@ export function DialogRenovarVencida({ abierto, membresia, onCerrar, onActualiza
             <Typography variant="body2" fontWeight={750}>Desde hoy</Typography>
             <Typography variant="caption" color="text.secondary">Los días que no vino no se cobran; su día de pago pasa a ser hoy.</Typography>
           </Box>}/>
+          <FormControlLabel value="OTRA" control={<Radio size="small"/>} label={<Box>
+            <Typography variant="body2" fontWeight={750}>Otra fecha</Typography>
+            <Typography variant="caption" color="text.secondary">Entre el día siguiente al vencimiento y hoy.</Typography>
+          </Box>}/>
         </RadioGroup>
+        {desde === 'OTRA' && <TextField size="small" type="date" fullWidth label="Inicio del nuevo período" sx={{ mb: 1.5 }}
+          value={otraFecha || p?.fecha_inicio || ''} onChange={(e) => setOtraFecha(e.target.value)}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: p?.fecha_inicio_minima, max: p?.fecha_inicio_maxima || hoyEcuador() } }} />}
       </>}
       {p && <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1.25 }}>
         <Dato label="Nuevo período" value={`${fecha(p.fecha_inicio)} – ${fecha(p.fecha_fin)}`} destacado/>
