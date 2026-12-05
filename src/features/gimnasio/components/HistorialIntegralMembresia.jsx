@@ -36,6 +36,7 @@ const tituloTipo = {
   ACTUALIZAR_CONTRATO: 'Actualización contractual',
   RENOVACION_MANUAL: 'Renovación manual',
   RENOVACION_AUTOMATICA: 'Renovación automática',
+  RENOVACION_VENCIDA: 'Renovación de contrato vencido',
   CONGELAR: 'Congelación registrada',
   PROGRAMAR_CONGELACION: 'Congelación programada',
   REPROGRAMAR_CONGELACION: 'Cambio de fechas de congelación',

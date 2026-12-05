@@ -12,6 +12,7 @@ import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { DialogRenovacionMembresia } from './DialogRenovacionMembresia.jsx';
+import { DialogRenovarVencida } from './DialogRenovarVencida.jsx';
 import { ComoSeRenueva } from './ComoSeRenueva.jsx';
 import { DialogDetalleRenovacion } from './DialogDetalleRenovacion.jsx';
 
@@ -45,10 +46,18 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
   const id = membresia?.id;
   const esPaseDiario = String(membresia?.plan_tipo_producto || membresia?.tipo_producto || '').toUpperCase() === 'PASE_DIARIO';
   const estadoContrato = String(membresia?.estado || '').toUpperCase();
-  const puedeRenovar = estadoContrato === 'ACTIVA' && membresia?.cantidad_periodos_contratados != null;
-  const motivoBloqueo = estadoContrato !== 'ACTIVA'
-    ? 'La membresía debe estar activa para renovarse.'
-    : 'Este contrato no admite renovación manual por períodos.';
+  // Un contrato vencido hace hasta 60 días también se renueva con «Añadir»: se reabre el mismo
+  // contrato con el período siguiente y su venta queda en Ventas.
+  const diasVencida = membresia?.fecha_fin
+    ? Math.floor((new Date(`${hoyLocal()}T00:00:00`) - new Date(`${String(membresia.fecha_fin).slice(0, 10)}T00:00:00`)) / 86400000) : null;
+  const esVencidaRenovable = estadoContrato === 'VENCIDA' && diasVencida != null && diasVencida > 0 && diasVencida <= 60;
+  const porPeriodos = membresia?.cantidad_periodos_contratados != null;
+  const puedeRenovar = porPeriodos && (estadoContrato === 'ACTIVA' || esVencidaRenovable);
+  const motivoBloqueo = !porPeriodos
+    ? 'Este contrato no admite renovación manual por períodos.'
+    : estadoContrato === 'VENCIDA'
+      ? 'Venció hace más de 60 días: asígnale una membresía nueva.'
+      : 'La membresía debe estar activa o vencida hace poco para renovarse.';
 
   const cargar = useCallback(async () => {
     if (!id) return;
@@ -57,7 +66,7 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
     try {
       const respuesta = await gimnasioServicio.obtenerHistorialIntegralMembresia(id);
       const eventos = respuesta?.eventos || [];
-      setHistorial(eventos.filter(item => ['RENOVACION_MANUAL', 'RENOVACION_AUTOMATICA'].includes(item.tipo)));
+      setHistorial(eventos.filter(item => ['RENOVACION_MANUAL', 'RENOVACION_AUTOMATICA', 'RENOVACION_VENCIDA'].includes(item.tipo)));
       setAnulaciones(eventos.filter(item => item.tipo === 'RENOVACION_ANULADA' && item.categoria !== 'OPERATIVO'));
     } catch (e) {
       setError(e?.response?.data?.mensaje || 'No se pudo consultar el historial de renovaciones.');
@@ -130,6 +139,13 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
   return <Box sx={{ width: '100%', minWidth: 0 }}>
     {!esPaseDiario && <ComoSeRenueva membresia={membresia} onActualizado={onActualizado} />}
     {/* Renovar a mano: pocos datos, en un modal sobre el listado. */}
+    <DialogRenovarVencida
+      abierto={vista === 'vencida'} membresia={membresia}
+      onCerrar={() => setVista('listado')}
+      onActualizado={async () => {
+        await onActualizado?.();
+        await cargar();
+      }} />
     <DialogRenovacionMembresia
       abierto={vista === 'formulario'} membresia={membresia}
       onCerrar={() => setVista('listado')}
@@ -153,9 +169,9 @@ export function RenovacionesMembresiaCliente({ membresia, onActualizado }) {
     </Stack>}
     <GestionToolbar total={filtradas.length} busqueda={busqueda}
       onBusqueda={setBusqueda}
-      acciones={<Tooltip title={puedeRenovar ? 'Añadir renovación' : motivoBloqueo}>
+      acciones={<Tooltip title={puedeRenovar ? (esVencidaRenovable ? 'Renovar el contrato vencido' : 'Añadir renovación') : motivoBloqueo}>
         <span><Button startIcon={<AddOutlinedIcon />} disabled={!puedeRenovar}
-          onClick={() => setVista('formulario')}>Añadir</Button></span>
+          onClick={() => setVista(esVencidaRenovable ? 'vencida' : 'formulario')}>Añadir</Button></span>
       </Tooltip>} />
     <TablaGestion {...tabla.propsTabla} total={historial.length} cargando={cargando}>
       <TableHead><TableRow>
