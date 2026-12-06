@@ -85,7 +85,7 @@ export function CobroTutorDialog({ grupo, onClose, onCobrado, avisar }) {
     <Dialog open={Boolean(grupo)} onClose={() => !guardando && onClose()} fullWidth maxWidth="sm"
       slotProps={{ paper: { sx: { borderRadius: 1.5 } } }}>
       <DialogTitle sx={{ px: 2.2, py: 1.45, borderBottom: '1px solid #e5e7eb' }}>
-        <Typography variant="subtitle1" fontWeight={950}>Cobro al tutor · {grupo?.responsable_nombre}</Typography>
+        <Typography component="div" variant="subtitle1" fontWeight={950}>Cobro al tutor · {grupo?.responsable_nombre}</Typography>
         <Typography variant="caption" color="text.secondary">
           Un solo pago para todas las cuentas a su cargo. Cada membresía queda pagada y activa por separado.
         </Typography>
