@@ -14,6 +14,7 @@ import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalance
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import FamilyRestroomOutlinedIcon from '@mui/icons-material/FamilyRestroomOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { BotonCancelar } from '../../../components/common/BotonCancelar.jsx';
@@ -22,6 +23,7 @@ import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { VentaPosFormulario } from '../components/VentaPosFormulario.jsx';
 import { CobroTutorDialog, conceptoCuenta, textoCongelacion } from '../components/CobroTutorDialog.jsx';
+import { CobroConjuntoDialog } from '../components/CobroConjuntoDialog.jsx';
 import { ventaServicio } from '../services/ventaServicio.js';
 
 const dinero = (valor) => `$${Number(valor || 0).toFixed(2)}`;
@@ -75,6 +77,7 @@ export function VentasPage() {
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [detallePdfBlob, setDetallePdfBlob] = useState(null);
   const [grupoCobro, setGrupoCobro] = useState(null);
+  const [cobroConjunto, setCobroConjunto] = useState(false);
   const sedesDisponibles = Array.from(new Set(cuentasAbiertas.map((cuenta) => String(cuenta.sede_nombre || '').trim()).filter(Boolean)))
     .sort((a, b) => a.localeCompare(b, 'es-EC'));
   const textoBusqueda = busquedaCuenta.trim().toLocaleLowerCase('es-EC');
@@ -177,6 +180,7 @@ export function VentasPage() {
 
   const alCobrarTutor = (resultado) => {
     setGrupoCobro(null);
+    setCobroConjunto(false);
     const saldo = Number(resultado.saldo_pendiente || 0);
     setNotificacion({
       mensaje: `Cobro ${resultado.codigo_cobro} de ${resultado.responsable_nombre} por ${dinero(resultado.total_cobrado)} registrado${saldo > 0 ? `. Queda pendiente ${dinero(saldo)}.` : '.'}`,
@@ -272,6 +276,21 @@ export function VentasPage() {
                 <MenuItem value="TODAS">Todas las sedes</MenuItem>
                 {sedesDisponibles.map((sede) => <MenuItem key={sede} value={sede}>{sede}</MenuItem>)}
               </TextField>
+              <Button
+                variant="outlined"
+                startIcon={<GroupsOutlinedIcon />}
+                onClick={() => setCobroConjunto(true)}
+                disabled={!turnoActual?.id || cuentasAbiertas.length < 2}
+                title={!turnoActual?.id ? 'Necesitas un turno de caja propio para cobrar.' : 'Un solo pago para cuentas de varios clientes (pareja, familia, amigos).'}
+                sx={{
+                  minWidth: 160, height: 40, flexShrink: 0, px: 1.6, py: 0,
+                  textTransform: 'none', fontWeight: 900, borderRadius: 1.5,
+                  borderColor: '#D4A017', color: '#171717', bgcolor: '#fff',
+                  '&:hover': { borderColor: '#B58500', bgcolor: '#fff8e6' },
+                }}
+              >
+                Cobro conjunto
+              </Button>
               <Button
                 variant="contained"
                 startIcon={<AddOutlinedIcon />}
@@ -574,6 +593,13 @@ export function VentasPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      <CobroConjuntoDialog
+        open={cobroConjunto}
+        cuentas={cuentasAbiertas}
+        onClose={() => setCobroConjunto(false)}
+        onCobrado={alCobrarTutor}
+        avisar={(mensaje, tipo) => setNotificacion({ mensaje, tipo })}
+      />
       <CobroTutorDialog
         grupo={grupoCobro}
         onClose={() => setGrupoCobro(null)}
