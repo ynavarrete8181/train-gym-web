@@ -89,7 +89,7 @@ export function RutinasModeloCatalogo() {
     } finally { setOcupado(false); }
   };
 
-  if (armar) return <ArmarRutina planId={armar} onVolver={() => { setArmar(null); cargar(); }} />;
+  if (armar) return <ArmarRutina planId={armar} onVolver={() => { setArmar(null); setAviso({ mensaje: '', tipo: 'info' }); cargar(); }} />;
 
   if (form) {
     const grid = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 };
