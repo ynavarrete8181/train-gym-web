@@ -80,6 +80,9 @@ const fotoCliente = (cliente) => {
   return typeof valor === 'string' && /^https?:\/\//i.test(valor) ? valor : undefined;
 };
 
+// Opción fija del buscador: venta sin cliente registrado (identificación del SRI para consumidor final).
+const CONSUMIDOR_FINAL = { id: null, consumidorFinal: true, nombre: 'Consumidor final', identificacion: '9999999999' };
+
 const detalleCliente = (cliente) => [
   cliente?.identificacion || 'Sin identificación',
   cliente?.codigo || null,
@@ -112,6 +115,8 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
   const [notificacion, setNotificacion] = useState({ mensaje: '', tipo: 'info' });
 
   const tiposVisibles = esCuentaAbierta ? [] : tipos;
+  const esConsumidorFinal = Boolean(cliente?.consumidorFinal);
+  const opcionesCliente = useMemo(() => [CONSUMIDOR_FINAL, ...(contexto.clientes || [])], [contexto.clientes]);
 
   const categoriasProducto = useMemo(() => {
     const nombres = (contexto.productos || [])
@@ -331,7 +336,10 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
     } else {
       if (tipo === 'SERVICIO') items = contexto.servicios || [];
       if (tipo === 'PRODUCTO') items = contexto.productos || [];
-      if (tipo === 'MEMBRESIA') {
+      if (tipo === 'MEMBRESIA' && esConsumidorFinal) {
+        // Consumidor final: solo el pase diario libre (el dirigido necesita entrenador y horario).
+        items = (contexto.planes || []).filter((item) => item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador);
+      } else if (tipo === 'MEMBRESIA') {
         items = cliente
           ? (contexto.membresias || [])
             .filter((item) => Number(item.cliente_id) === Number(cliente.id))
@@ -356,13 +364,32 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
         .toLowerCase()
         .includes(texto),
     );
-  }, [tipo, contexto, busqueda, esCuentaAbierta, categoriaProducto, cliente, cotizacionesCliente, paseEnCatalogo, paseCuenta]);
+  }, [tipo, contexto, busqueda, esCuentaAbierta, categoriaProducto, cliente, esConsumidorFinal, cotizacionesCliente, paseEnCatalogo, paseCuenta]);
 
   const agregar = (itemCatalogo) => {
     let item = itemCatalogo;
     let tipoActual = tipoCatalogo;
     // El pase asignado al cliente (pestaña Membresías o cuenta abierta) se agrega como pase con día de uso.
     let paseMembresiaId = null;
+    if (esConsumidorFinal && tipoActual === 'MEMBRESIA') {
+      // Consumidor final: el ítem es el plan del pase. Cada «Agregar» es un pase más (otra persona u otro día).
+      if (carrito.some((fila) => fila.tipo === 'PASE_DIARIO' && Number(fila.referencia_id) !== Number(item.id))) {
+        avisar('En una venta, los pases diarios deben ser del mismo tipo.', 'warning');
+        return;
+      }
+      if (item.precio === null || item.precio === undefined || Number(item.precio) <= 0) {
+        avisar('Este pase aún no tiene un precio configurado para la sede.', 'warning');
+        return;
+      }
+      setCarrito((actual) => [...actual, {
+        clave: `PASE_DIARIO-${item.id}-${Date.now()}`,
+        tipo: 'PASE_DIARIO', referencia_id: item.id, membresia_id: null, producto_id: null,
+        descripcion: `${item.nombre} · consumidor final`, cantidad: 1,
+        precio_unitario: Number(item.precio), total_linea: Number(item.precio),
+        bloqueado: true, fecha_uso: hoyEcuador(),
+      }]);
+      return;
+    }
     if ((tipoActual === 'MEMBRESIA' || esCuentaAbierta) && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador) {
       paseMembresiaId = item.id;
       item = { ...item, id: item.plan_id };
@@ -534,7 +561,8 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
 
       const venta = response.datos || response;
       if (cobrar) {
-        const comprobante = venta.comprobante?.numero ? ` · Recibo ${venta.comprobante.numero}` : '';
+        const comprobante = `${venta.comprobante?.numero ? ` · Recibo ${venta.comprobante.numero}` : ''}${(venta.pases_consumidor_final || []).length
+          ? ` · Pase${venta.pases_consumidor_final.length > 1 ? 's' : ''}: ${venta.pases_consumidor_final.map((p) => p.codigo).join(', ')}` : ''}`;
         const saldoResultado = Number(venta.saldo_pendiente || 0);
         avisar(
           saldoResultado > 0
@@ -583,11 +611,11 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
           <Stack spacing={2}>
             <SeccionPos titulo="Cliente" icono={<PersonOutlineOutlinedIcon />} descripcion="Selecciona un cliente o registra la venta como consumidor final.">
               {!cliente ? <Autocomplete
-                options={contexto.clientes || []}
+                options={opcionesCliente}
                 value={cliente}
                 onChange={(_, value) => {
                   setCliente(value);
-                  setCarrito((actual) => actual.filter((item) => item.tipo !== 'MEMBRESIA'));
+                  setCarrito((actual) => actual.filter((item) => item.tipo !== 'MEMBRESIA' && item.tipo !== 'PASE_DIARIO'));
                   setTipo('MEMBRESIA');
                   setBusqueda('');
 
@@ -615,7 +643,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                   <Box
                     component="li"
                     {...props}
-                    key={item.id}
+                    key={item.id ?? 'consumidor-final'}
                     sx={{
                       display: 'flex !important',
                       alignItems: 'center',
@@ -684,7 +712,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                     ) : null}
                   </Box>
                   {!esCuentaAbierta && <Button size="small" variant="outlined" startIcon={<SwapHorizOutlinedIcon />}
-                    onClick={() => { setCliente(null); setCarrito((actual) => actual.filter((item) => item.tipo !== 'MEMBRESIA')); setBusqueda(''); }}
+                    onClick={() => { setCliente(null); setCarrito((actual) => actual.filter((item) => item.tipo !== 'MEMBRESIA' && item.tipo !== 'PASE_DIARIO')); setBusqueda(''); }}
                     sx={{ ...dbanuStyles.backButton, minHeight: 32, height: 32, flexShrink: 0 }}>Cambiar</Button>}
                 </Box>
               ) : (
@@ -753,9 +781,11 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                 />
                 {!esCuentaAbierta && tipo === 'MEMBRESIA' ? (
                   <Alert severity="info" sx={{ mt: 1.15, py: .15 }}>
-                    {cliente
-                      ? `Membresías y pases del cliente habilitados en ${turno?.sede_nombre || 'esta sede'}.`
-                      : 'Selecciona un cliente para ver sus membresías y pases.'}
+                    {esConsumidorFinal
+                      ? 'Consumidor final: solo el pase diario. Agrega un pase por persona y elige el día de uso; se cobra completo en el momento.'
+                      : cliente
+                        ? `Membresías y pases del cliente habilitados en ${turno?.sede_nombre || 'esta sede'}.`
+                        : 'Selecciona un cliente o «Consumidor final» para ver las membresías y pases.'}
                   </Alert>
                 ) : null}
                 {!esCuentaAbierta && tipo === 'MEMBRESIA' && cliente && otrasSedesCliente.length ? (
@@ -828,7 +858,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                                 onChange={(e) => {
                                   const fecha = e.target.value;
                                   if (!fecha) return;
-                                  if (carrito.some((fila) => fila.tipo === 'PASE_DIARIO' && fila.clave !== item.clave && fila.fecha_uso === fecha)) {
+                                  if (!esConsumidorFinal && carrito.some((fila) => fila.tipo === 'PASE_DIARIO' && fila.clave !== item.clave && fila.fecha_uso === fecha)) {
                                     avisar('Ya hay un pase para ese día en la venta.', 'warning');
                                     return;
                                   }
@@ -907,7 +937,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                   <Button
                     variant="outlined"
                     startIcon={<ScheduleOutlinedIcon />}
-                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || cotizandoPases || Boolean(errorPases) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id}
+                    disabled={guardando || cotizandoBeneficio || Boolean(errorBeneficio) || cotizandoPases || Boolean(errorPases) || (claveBeneficio && beneficioPos?.clave !== claveBeneficio) || carrito.length === 0 || !turno?.id || (esConsumidorFinal && lineasPase.length > 0)}
                     onClick={() => guardar(false)}
                     sx={dbanuStyles.backButton}
                   >
