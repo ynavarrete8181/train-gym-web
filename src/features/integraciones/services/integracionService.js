@@ -55,3 +55,18 @@ export async function desconectarGmail() {
   const { data } = await apiClient.post('/base/integraciones/gmail/desconectar')
   return data.datos
 }
+
+export async function obtenerEstadoWhatsApp() {
+  const { data } = await apiClient.get('/base/integraciones/whatsapp/estado')
+  return data.datos
+}
+
+export async function configurarWhatsApp(payload) {
+  const { data } = await apiClient.post('/base/integraciones/whatsapp/configurar', payload)
+  return data.datos
+}
+
+export async function probarWhatsApp() {
+  const { data } = await apiClient.post('/base/integraciones/whatsapp/probar')
+  return data.datos
+}
