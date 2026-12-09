@@ -337,8 +337,8 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
       if (tipo === 'SERVICIO') items = contexto.servicios || [];
       if (tipo === 'PRODUCTO') items = contexto.productos || [];
       if (tipo === 'MEMBRESIA' && esConsumidorFinal) {
-        // Consumidor final: solo el pase diario libre (el dirigido necesita entrenador y horario).
-        items = (contexto.planes || []).filter((item) => item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador);
+        // Consumidor final: solo los planes marcados en Planes como «Se cobra a consumidor final».
+        items = (contexto.planes || []).filter((item) => item.permite_consumidor_final && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador);
       } else if (tipo === 'MEMBRESIA') {
         items = cliente
           ? (contexto.membresias || [])
@@ -782,7 +782,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
                 {!esCuentaAbierta && tipo === 'MEMBRESIA' ? (
                   <Alert severity="info" sx={{ mt: 1.15, py: .15 }}>
                     {esConsumidorFinal
-                      ? 'Consumidor final: solo el pase diario. Agrega un pase por persona y elige el día de uso; se cobra completo en el momento.'
+                      ? 'Consumidor final: solo los pases habilitados para consumidor final en Planes. Agrega un pase por persona y elige el día de uso; se cobra completo en el momento.'
                       : cliente
                         ? `Membresías y pases del cliente habilitados en ${turno?.sede_nombre || 'esta sede'}.`
                         : 'Selecciona un cliente o «Consumidor final» para ver las membresías y pases.'}
