@@ -206,8 +206,8 @@ export function PlanesPage() {
         siguiente.duracion = 1;
         siguiente.tarifa_inscripcion = 0;
       }
-      // Solo un pase diario sin entrenador se cobra a consumidor final.
-      if (siguiente.tipo_producto !== 'PASE_DIARIO' || siguiente.requiere_entrenador) {
+      // Solo un pase diario se cobra a consumidor final.
+      if (siguiente.tipo_producto !== 'PASE_DIARIO') {
         siguiente.permite_consumidor_final = false;
       }
       if (name === 'requiere_modalidades' && checked) {
@@ -320,7 +320,7 @@ export function PlanesPage() {
         generar_venta: Boolean(formData.generar_venta),
         requiere_pago: Boolean(formData.requiere_pago),
         requiere_entrenador: Boolean(formData.requiere_entrenador),
-        permite_consumidor_final: formData.tipo_producto === 'PASE_DIARIO' && !formData.requiere_entrenador && Boolean(formData.permite_consumidor_final),
+        permite_consumidor_final: formData.tipo_producto === 'PASE_DIARIO' && Boolean(formData.permite_consumidor_final),
         renovable: Boolean(formData.renovable),
         requiere_modalidades: Boolean(formData.requiere_modalidades),
         servicio_ids: (formData.servicio_ids || []).map(Number),
@@ -442,7 +442,7 @@ export function PlanesPage() {
                   <FormControlLabel control={<Switch name="requiere_entrenador" checked={Boolean(formData.requiere_entrenador)} onChange={handleChange} />} label="Requiere entrenador" />
                   {formData.tipo_producto === 'PASE_DIARIO' ? (
                     <FormControlLabel
-                      control={<Switch name="permite_consumidor_final" checked={Boolean(formData.permite_consumidor_final)} onChange={handleChange} disabled={Boolean(formData.requiere_entrenador)} />}
+                      control={<Switch name="permite_consumidor_final" checked={Boolean(formData.permite_consumidor_final)} onChange={handleChange} />}
                       label="Se cobra a consumidor final (sin asignar cliente)"
                     />
                   ) : null}

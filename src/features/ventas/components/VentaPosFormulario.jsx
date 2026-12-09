@@ -338,7 +338,7 @@ export function VentaPosFormulario({ onVolver, onGuardado, ventaInicial = null }
       if (tipo === 'PRODUCTO') items = contexto.productos || [];
       if (tipo === 'MEMBRESIA' && esConsumidorFinal) {
         // Consumidor final: solo los planes marcados en Planes como «Se cobra a consumidor final».
-        items = (contexto.planes || []).filter((item) => item.permite_consumidor_final && item.tipo_producto === 'PASE_DIARIO' && !item.requiere_entrenador);
+        items = (contexto.planes || []).filter((item) => item.permite_consumidor_final && item.tipo_producto === 'PASE_DIARIO');
       } else if (tipo === 'MEMBRESIA') {
         items = cliente
           ? (contexto.membresias || [])
