@@ -1,5 +1,5 @@
-import { EntrenamientoCatalogo } from '../components/EntrenamientoCatalogo.jsx';
+import { RutinasModeloCatalogo } from '../components/RutinasModeloCatalogo.jsx';
 
 export function RutinasPage() {
-  return <EntrenamientoCatalogo tipo="rutinas" />;
+  return <RutinasModeloCatalogo />;
 }

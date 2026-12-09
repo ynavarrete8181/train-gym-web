@@ -22,7 +22,7 @@ function EstadoCredencial({ item }) {
     <Stack direction="row" sx={{ alignItems: 'center', gap: 0.6, mt: 0.45, color: configurada ? 'success.main' : 'warning.main' }}>
       {configurada ? <CheckCircleOutlineIcon sx={{ fontSize: 15 }} /> : <WarningAmberOutlinedIcon sx={{ fontSize: 15 }} />}
       <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>
-        {configurada ? 'Configuración completa' : 'Configuración incompleta'}
+        {item.datos_ilegibles ? 'Datos ilegibles: vuelve a cargarlos' : configurada ? 'Configuración completa' : 'Configuración incompleta'}
         {item.ultima_prueba_estado ? ` · Última prueba: ${item.ultima_prueba_estado.toLowerCase()}` : ''}
       </Typography>
     </Stack>

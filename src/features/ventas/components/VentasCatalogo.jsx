@@ -4,6 +4,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import PointOfSaleOutlinedIcon from '@mui/icons-material/PointOfSaleOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -24,6 +25,7 @@ import { ventaServicio } from '../services/ventaServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { ModalConfirmacion } from '../../../components/common/ModalConfirmacion.jsx';
 import { VisorPdf } from '../../../components/common/VisorPdf.jsx';
+import { EnviarWhatsAppDialog } from './EnviarWhatsAppDialog.jsx';
 import { configuracionServicio } from '../../configuracion/services/configuracionServicio.js';
 
 const tiposVenta = ['PRODUCTO', 'MEMBRESIA', 'SERVICIO', 'OTRO'];
@@ -95,6 +97,7 @@ export function VentasCatalogo({ tipo }) {
   const [cargando, setCargando] = useState(true);
   const [notificacion, setNotificacion] = useState({ mensaje: '', tipo: 'info' });
   const [reenviandoId, setReenviandoId] = useState(null);
+  const [comprobanteWhatsApp, setComprobanteWhatsApp] = useState(null);
   const [ventaAnular, setVentaAnular] = useState(null);
   const [comprobantePdf, setComprobantePdf] = useState(null);
   const [cargandoPdf, setCargandoPdf] = useState(false);
@@ -380,6 +383,7 @@ export function VentasCatalogo({ tipo }) {
           onEditar={handleEditar}
           onVerPdf={handleVerPdf}
           onReenviar={handleReenviarComprobante}
+          onWhatsApp={setComprobanteWhatsApp}
           reenviandoId={reenviandoId}
           puedeAnular={Boolean(catalogos.puede_anular_pagadas)}
           onAnular={(item) => { setVentaAnular(item); setMotivoAnular(motivoVentaAnular(item)); }}
@@ -388,6 +392,12 @@ export function VentasCatalogo({ tipo }) {
         />
       </Paper>
       <VisorPdf titulo={tipo === "pagos" ? "Comprobante de cobro" : "Comprobante de venta"} pdf={comprobantePdf} cargando={cargandoPdf} onCerrar={cerrarPdf} />
+      <EnviarWhatsAppDialog
+        comprobante={comprobanteWhatsApp}
+        onClose={() => setComprobanteWhatsApp(null)}
+        onEnviado={(texto) => { setComprobanteWhatsApp(null); showNotificacion(texto, 'success'); cargar(); }}
+        avisar={showNotificacion}
+      />
       <ModalConfirmacion
         open={Boolean(correccion)}
         titulo="Corregir método de pago"
@@ -503,7 +513,7 @@ function Formulario({ tipo, formData, catalogos, onChange }) {
   </Box>;
 }
 
-function TablaVentas({ tipo, items, columnas, meta, cargando, editable, onEditar, onVerPdf, onReenviar, reenviandoId, puedeAnular, onAnular, onPageChange, onRowsPerPageChange }) {
+function TablaVentas({ tipo, items, columnas, meta, cargando, editable, onEditar, onVerPdf, onReenviar, onWhatsApp, reenviandoId, puedeAnular, onAnular, onPageChange, onRowsPerPageChange }) {
   const tieneAcciones = editable || tipo === 'comprobantes';
 
   return <TablaGestion total={meta.total || 0} filtrados={meta.total || 0} page={meta.pagina_actual || 1} rowsPerPage={meta.por_pagina || 5} onPageChange={onPageChange} onRowsPerPageChange={onRowsPerPageChange} cargando={cargando}>
@@ -539,6 +549,14 @@ function TablaVentas({ tipo, items, columnas, meta, cargando, editable, onEditar
                       </IconButton>
                     </span>
                   </Tooltip>
+                  <Tooltip title={String(item.estado || '').toUpperCase() !== 'EMITIDO' ? 'Disponible al emitir el comprobante' : item.whatsapp_estado ? `Enviar por WhatsApp · último: ${textoWhatsApp(item.whatsapp_estado)}` : 'Enviar por WhatsApp'}>
+                    <span>
+                      <IconButton aria-label="Enviar por WhatsApp" sx={{ ...dbanuStyles.actionView, mr: 0, color: item.whatsapp_estado === 'ERROR' ? '#b42318' : '#128C7E' }}
+                        disabled={String(item.estado || '').toUpperCase() !== 'EMITIDO'} onClick={() => onWhatsApp(item)}>
+                        <WhatsAppIcon sx={{ fontSize: 17 }} />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
                   {puedeAnular && item.anulable ? (
                     <Tooltip title="Anular venta cobrada">
                       <IconButton aria-label="Anular venta cobrada" sx={dbanuStyles.actionDelete} onClick={() => onAnular(item)}>
@@ -557,6 +575,7 @@ function TablaVentas({ tipo, items, columnas, meta, cargando, editable, onEditar
   </TablaGestion>;
 }
 
+const textoWhatsApp = (estado) => ({ PROCESANDO: 'enviando', ENVIADO: 'enviado', ENTREGADO: 'entregado', LEIDO: 'leído', ERROR: 'no enviado' })[estado] || String(estado || '').toLowerCase();
 const fechaCorta = (valor) => String(valor || '').slice(0, 10).split('-').reverse().join('/');
 
 /** Monto de un método de pago con el número de comprobante y el banco de cada pago. */

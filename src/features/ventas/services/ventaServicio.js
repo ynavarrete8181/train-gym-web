@@ -33,4 +33,6 @@ export const ventaServicio = {
   corregirMetodoPago: async (id, payload) => (await api.put(`/base/ventas/pagos/${id}/metodo`, payload)).data,
   obtenerComprobantes: async (params = { page: 1 }) => (await api.get('/base/ventas/comprobantes', { params })).data,
   reenviarComprobante: async (id) => (await api.post(`/base/ventas/comprobantes/${id}/reenviar`)).data,
+  enviarComprobanteWhatsApp: async (id, telefono) => (await api.post(`/base/ventas/comprobantes/${id}/whatsapp`, { telefono })).data,
+  historialWhatsAppComprobante: async (id) => (await api.get(`/base/ventas/comprobantes/${id}/whatsapp`)).data,
 };

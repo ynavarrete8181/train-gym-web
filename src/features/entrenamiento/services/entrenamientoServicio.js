@@ -83,6 +83,35 @@ export const entrenamientoServicio = {
     const { data } = await api.put(`/base/entrenamiento/rutinas/${id}`, payload);
     return data;
   },
+  // Armar rutina: sirve igual para el plan de un cliente y para una rutina modelo.
+  obtenerRutinaPlan: async (planId) => {
+    const { data } = await api.get(`/base/entrenamiento/planes/${planId}/rutina`);
+    return data;
+  },
+  guardarDiaRutina: async (planId, payload) => {
+    const { data } = await api.put(`/base/entrenamiento/planes/${planId}/rutina/dia`, payload);
+    return data;
+  },
+  copiarRutina: async (planId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/planes/${planId}/rutina/copiar`, payload);
+    return data;
+  },
+  obtenerModelos: async (params = { page: 1 }) => {
+    const { data } = await api.get('/base/entrenamiento/rutinas-modelo', { params });
+    return data;
+  },
+  crearModelo: async (payload) => {
+    const { data } = await api.post('/base/entrenamiento/rutinas-modelo', payload);
+    return data;
+  },
+  actualizarModelo: async (id, payload) => {
+    const { data } = await api.put(`/base/entrenamiento/rutinas-modelo/${id}`, payload);
+    return data;
+  },
+  asignarModelo: async (id, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/rutinas-modelo/${id}/asignar`, payload);
+    return data;
+  },
   obtenerRegistrosRm: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/registros-rm', { params });
     return data;

@@ -20,6 +20,7 @@ import { formStyles } from '../../../styles/formStyles.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+import { ArmarRutina } from './ArmarRutina.jsx';
 
 const diasSemana = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
 const estadosPlan = ['BORRADOR', 'ACTIVO', 'PAUSADO', 'FINALIZADO'];
@@ -104,6 +105,7 @@ export function EntrenamientoCatalogo({ tipo }) {
   const [formData, setFormData] = useState(config.inicial);
   const [videoArchivo, setVideoArchivo] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [rutinaPlanId, setRutinaPlanId] = useState(null);
   const [filtros, setFiltros] = useState({ busqueda: '', page: 1, per_page: 5 });
   const [filtrosColumna, setFiltrosColumna] = useState({});
   const [cargando, setCargando] = useState(true);
@@ -211,6 +213,10 @@ export function EntrenamientoCatalogo({ tipo }) {
 
   const columnas = useMemo(() => columnasPorTipo(tipo, meta, filtrosColumna, aplicarFiltroColumna), [tipo, meta, filtrosColumna]);
 
+  if (rutinaPlanId) {
+    return <ArmarRutina planId={rutinaPlanId} onVolver={() => { setRutinaPlanId(null); cargar(); }} />;
+  }
+
   if (vista === 'formulario') {
     return (
       <Box className="page-wrapper">
@@ -245,6 +251,7 @@ export function EntrenamientoCatalogo({ tipo }) {
           meta={meta}
           cargando={cargando}
           onEditar={handleEditar}
+          onArmar={tipo === 'planes' ? (item) => setRutinaPlanId(item.id) : null}
           onPageChange={(page) => {
             const nuevos = { ...filtros, page };
             setFiltros(nuevos);
@@ -373,7 +380,7 @@ function VistaPreviaEjercicioVideo({ archivo, videoUrl, recursoUrl }) {
   return <Box component="video" controls preload="metadata" src={src} sx={estilo} />;
 }
 
-function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onPageChange, onRowsPerPageChange }) {
+function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onArmar, onPageChange, onRowsPerPageChange }) {
   return (
     <TablaGestion total={meta.total || 0} filtrados={meta.total || 0} page={meta.pagina_actual || 1} rowsPerPage={meta.por_pagina || 5} onPageChange={onPageChange} onRowsPerPageChange={onRowsPerPageChange} cargando={cargando}>
       <TableHead>
@@ -386,7 +393,12 @@ function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onPageC
         {items.map((item) => (
           <TableRow key={item.id} hover>
             {columnas.map((columna) => <TableCell key={columna.key}>{columna.render(item)}</TableCell>)}
-            <TableCell align="right">
+            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+              {onArmar ? <Tooltip title="Armar rutina">
+                <IconButton sx={{ ...dbanuStyles.actionEdit, mr: 0.75 }} onClick={() => onArmar(item)}>
+                  <ViewWeekOutlinedIcon sx={{ fontSize: 17 }} />
+                </IconButton>
+              </Tooltip> : null}
               <Tooltip title="Editar">
                 <IconButton sx={dbanuStyles.actionEdit} onClick={() => onEditar(item)}>
                   <EditOutlinedIcon sx={{ fontSize: 17 }} />
@@ -416,7 +428,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
 
   if (tipo === 'planes') {
     return [
-      { key: 'nombre', header: <TableCell key="nombre">Plan</TableCell>, render: (item) => <Typography variant="body2" fontWeight="600">{item.nombre}</Typography> },
+      { key: 'nombre', header: <TableCell key="nombre">Plan</TableCell>, render: (item) => <Box><Typography variant="body2" fontWeight="600">{item.nombre}</Typography>{item.modelo_origen_id ? <Typography variant="caption" color="text.secondary">Desde una rutina modelo</Typography> : null}</Box> },
       { key: 'cliente', header: filtro('cliente', 'Cliente', opciones(meta.opciones_filtro?.cliente)), render: (item) => <Box><Typography variant="body2">{item.cliente_nombre}</Typography><Typography variant="caption" color="text.secondary">{item.codigo_deportista}</Typography></Box> },
       { key: 'entrenador', header: filtro('entrenador', 'Entrenador', opciones(meta.opciones_filtro?.entrenador)), render: (item) => item.entrenador_nombre || 'Sin asignar' },
       { key: 'vigencia', header: <TableCell key="vigencia">Vigencia</TableCell>, render: (item) => `${fecha(item.fecha_inicio)} - ${fecha(item.fecha_fin) || 'Abierto'}` },
