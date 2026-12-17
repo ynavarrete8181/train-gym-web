@@ -1049,7 +1049,9 @@ function CatalogoCard({ item, tipo, onAgregar }) {
           {imagenProducto && !imagenFallida ? (
             <Box component="img" src={imagenProducto} alt={item.nombre || 'Producto'}
               loading="lazy" onError={() => setImagenFallida(true)}
-              sx={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', p: .75 }} />
+              // Absoluta dentro del recuadro: con height 100% en una celda de grid la foto
+              // tomaba su alto natural (ancho de la tarjeta) y se recortaba arriba y abajo.
+              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', boxSizing: 'border-box', objectFit: 'contain', objectPosition: 'center', p: .75 }} />
           ) : (
             <Box sx={{ width: 42, height: 42, display: 'grid', placeItems: 'center', bgcolor: '#fff4d7', borderRadius: 1.3 }}>
               <Inventory2OutlinedIcon sx={{ fontSize: 24, color: '#946a00' }} />
