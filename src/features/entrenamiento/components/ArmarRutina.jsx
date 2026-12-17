@@ -4,6 +4,7 @@ import ArrowDownwardOutlinedIcon from '@mui/icons-material/ArrowDownwardOutlined
 import ArrowUpwardOutlinedIcon from '@mui/icons-material/ArrowUpwardOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import TvOutlinedIcon from '@mui/icons-material/TvOutlined';
 import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
 import {
   Alert, Autocomplete, Box, Button, Chip, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography,
@@ -14,6 +15,7 @@ import { ModalConfirmacion } from '../../../components/common/ModalConfirmacion.
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
+import { abrirPizarraTv } from '../services/pizarraTv.js';
 
 export const DIAS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
 const DIA_CORTO = { LUNES: 'Lun', MARTES: 'Mar', MIERCOLES: 'Mié', JUEVES: 'Jue', VIERNES: 'Vie', SABADO: 'Sáb', DOMINGO: 'Dom' };
@@ -181,6 +183,11 @@ export function ArmarRutina({ planId, onVolver }) {
               onClick={() => setCopia({ modo: 'dia', desde: semana, hasta: semana, dias: [] })}>Copiar día a…</Button>
             <Button variant="outlined" size="small" startIcon={<ContentCopyOutlinedIcon />} disabled={!conteo[`s${semana}`] || cambiado}
               onClick={() => setCopia({ modo: 'semana', desde: semana + 1, hasta: Math.min(52, semana + 3), incremento: '' })}>Copiar semana a…</Button>
+            {/* La TV muestra lo guardado: con cambios pendientes primero hay que guardar. */}
+            <Tooltip title={cambiado ? 'Guarda el día para verlo en la pizarra' : 'Abre este día en la vista TV, en otra ventana'}>
+              <span><Button variant="contained" color="warning" size="small" startIcon={<TvOutlinedIcon />} disabled={cambiado || !delDia.length}
+                onClick={() => abrirPizarraTv({ modo: 'plan', plan_id: planId, semana, dia })}>Abrir pizarra</Button></span>
+            </Tooltip>
           </Stack>
         </Stack>
 

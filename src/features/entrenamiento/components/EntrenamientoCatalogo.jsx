@@ -5,7 +5,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
 import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
-import { Box, Button, IconButton, MenuItem, Paper, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Chip, IconButton, MenuItem, Paper, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
@@ -61,7 +61,7 @@ const configs = {
     obtener: 'obtenerEjercicios',
     crear: 'crearEjercicio',
     actualizar: 'actualizarEjercicio',
-    inicial: { id: null, nombre: '', grupo_muscular: '', equipamiento: 'Libre', tipo_entrenamiento: '', instrucciones: '', url_recurso: '', activo: true },
+    inicial: { id: null, nombre: '', grupo_muscular: '', equipamiento: 'Peso corporal', tipo_entrenamiento: '', instrucciones: '', url_recurso: '', activo: true },
   },
   planes: {
     titulo: 'Planes de entrenamiento',
@@ -273,17 +273,29 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
   const grid = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 };
 
   if (tipo === 'ejercicios') {
+    const listas = catalogos.listas_ejercicio || {};
+    // Un valor antiguo fuera de la lista se sigue mostrando para poder corregirlo.
+    const lista = (valores = [], actual = '') => (actual && !valores.includes(actual) ? [actual, ...valores] : valores);
+    const subirVideos = Boolean(catalogos.subir_videos);
     return (
       <Box sx={grid}>
         <TextField label="Nombre" name="nombre" value={formData.nombre || ''} onChange={onChange} required size="small" />
-        <TextField label="Grupo muscular" name="grupo_muscular" value={formData.grupo_muscular || ''} onChange={onChange} required size="small" />
-        <TextField label="Equipamiento" name="equipamiento" value={formData.equipamiento || ''} onChange={onChange} required size="small" />
-        <TextField label="Tipo entrenamiento" name="tipo_entrenamiento" value={formData.tipo_entrenamiento || ''} onChange={onChange} size="small" />
-        <TextField label="URL del video (YouTube u otro enlace HTTPS)" name="url_recurso" value={formData.url_recurso || ''} onChange={onChange} size="small" sx={{ gridColumn: { md: 'span 2' } }} />
-        <Button component="label" variant="outlined" size="small" sx={{ minHeight: 40, textTransform: 'none' }}>
-          {videoArchivo ? videoArchivo.name : 'Subir video · MP4, WebM o MOV'}
+        <TextField select label="Grupo muscular" name="grupo_muscular" value={formData.grupo_muscular || ''} onChange={onChange} required size="small">
+          {lista(listas.grupos, formData.grupo_muscular).map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+        </TextField>
+        <TextField select label="Equipamiento" name="equipamiento" value={formData.equipamiento || ''} onChange={onChange} required size="small">
+          {lista(listas.equipamientos, formData.equipamiento).map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+        </TextField>
+        <TextField select label="Tipo de entrenamiento" name="tipo_entrenamiento" value={formData.tipo_entrenamiento || ''} onChange={onChange} size="small">
+          <MenuItem value="">Sin tipo</MenuItem>
+          {lista(listas.tipos, formData.tipo_entrenamiento).map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+        </TextField>
+        <TextField label="Enlace del video (YouTube)" name="url_recurso" value={formData.url_recurso || ''} onChange={onChange} size="small"
+          helperText="Sube el video a YouTube como «No listado» y pega aquí el enlace." sx={{ gridColumn: { md: subirVideos ? 'span 2' : 'span 3' } }} />
+        {subirVideos ? <Button component="label" variant="outlined" size="small" sx={{ minHeight: 40, alignSelf: 'start', textTransform: 'none' }}>
+          {videoArchivo ? videoArchivo.name : 'O subir archivo · MP4, WebM o MOV'}
           <input type="file" hidden accept="video/mp4,video/webm,video/quicktime" onChange={(e) => onVideoArchivo(e.target.files?.[0] || null)} />
-        </Button>
+        </Button> : null}
         {videoArchivo && <Typography variant="caption" sx={{ gridColumn: { md: 'span 3' } }}>Video seleccionado: {(videoArchivo.size / 1024 / 1024).toFixed(1)} MB · máximo 50 MB. Se subirá al guardar el ejercicio.</Typography>}
         {(videoArchivo || formData.video_url || formData.url_recurso) && <Box sx={{ gridColumn: { md: 'span 3' } }}>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Ejemplo del ejercicio</Typography>
@@ -421,7 +433,10 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
       { key: 'nombre', header: filtro('nombre', 'Ejercicio', opciones(meta.opciones_filtro?.nombre)), render: (item) => <Typography variant="body2" fontWeight="600">{item.nombre}</Typography> },
       { key: 'grupo', header: filtro('grupo', 'Grupo', opciones(meta.opciones_filtro?.grupo)), render: (item) => item.grupo_muscular },
       { key: 'equipamiento', header: filtro('equipamiento', 'Equipamiento', opciones(meta.opciones_filtro?.equipamiento)), render: (item) => item.equipamiento },
-      { key: 'tipo', header: <TableCell key="tipo">Tipo</TableCell>, render: (item) => item.tipo_entrenamiento || 'Sin tipo' },
+      { key: 'tipo', header: filtro('tipo', 'Tipo', opciones(meta.opciones_filtro?.tipo)), render: (item) => item.tipo_entrenamiento || 'Sin tipo' },
+      { key: 'video', header: filtro('video', 'Video', opciones(['Con video', 'Sin video'])), render: (item) => (item.video_path || item.url_recurso
+        ? <Chip size="small" color="success" variant="outlined" label="Con video" />
+        : <Chip size="small" color="warning" variant="outlined" label="Sin video" />) },
       { key: 'estado', header: filtro('estado', 'Estado', [{ value: 'true', label: 'Activo' }, { value: 'false', label: 'Inactivo' }]), render: (item) => <StatusChip estado={estadoBool(item.activo)} /> },
     ];
   }
