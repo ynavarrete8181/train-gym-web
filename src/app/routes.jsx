@@ -11,7 +11,8 @@ import { obtenerPaginaSistema } from './paginasSistema.js'
 import { EVENTO_PAGINAS_SISTEMA_ACTUALIZADAS } from '../features/seguridad/services/paginaSistemaService.js'
 
 const PlaceholderPage = lazy(() => import('../features/modulos/pages/PlaceholderPage.jsx').then((m) => ({ default: m.PlaceholderPage })))
-const CargaMasivaUsuariosPage = lazy(() => import('../features/seguridad/pages/CargaMasivaUsuariosPage.jsx').then((m) => ({ default: m.CargaMasivaUsuariosPage })))
+const PizarraTvPage = lazy(() => import('../features/entrenamiento/pages/PizarraTvPage.jsx').then((m) => ({ default: m.PizarraTvPage })))
+const CargaMasivaUsuariosPage =lazy(() => import('../features/seguridad/pages/CargaMasivaUsuariosPage.jsx').then((m) => ({ default: m.CargaMasivaUsuariosPage })))
 
 const leerJsonLocal = (clave, respaldo) => { try { return JSON.parse(localStorage.getItem(clave)) || respaldo } catch { return respaldo } }
 const obtenerPrimeraFuncion = (menuItems) => menuItems.flatMap((grupo) => grupo.subItems || [])[0] || null
@@ -110,6 +111,12 @@ export function AppRoutes() {
 
   if (ruta === '/activar-cuenta' || ruta.startsWith('/activar-cuenta/')) {
     return <ActivarCuentaPage />
+  }
+
+  // Vista TV de la pizarra: ventana aparte sin menú; usa la sesión abierta en este navegador.
+  if (ruta === '/pizarra-tv') {
+    if (!localStorage.getItem('base_token')) return <SistemaRoutes />
+    return <Suspense fallback={<LoadingState texto="Cargando pizarra..." />}><PizarraTvPage /></Suspense>
   }
 
   return <SistemaRoutes />

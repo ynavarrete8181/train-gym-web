@@ -4,6 +4,7 @@ import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import EditCalendarOutlinedIcon from '@mui/icons-material/EditCalendarOutlined';
 import SportsGymnasticsOutlinedIcon from '@mui/icons-material/SportsGymnasticsOutlined';
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
+import TvOutlinedIcon from '@mui/icons-material/TvOutlined';
 import { Box, Button, Chip, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
@@ -15,6 +16,7 @@ import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { DialogPizarraGeneral } from '../components/DialogPizarraGeneral.jsx';
+import { abrirPizarraTv } from '../services/pizarraTv.js';
 
 const estados = ['PROGRAMADA', 'EN_CURSO', 'COMPLETADA', 'CANCELADA'];
 const opcionesEstado = estados.map((estado) => ({ value: estado, label: estado.replaceAll('_', ' ') }));
@@ -98,6 +100,15 @@ export function SesionesEntrenamientoPage() {
   const semanasModelo = Math.max(1, Number(pizarraModelo?.plan?.semanas || modeloActual?.semanas || 1));
   const vistaPlan = modoPizarra === 'MODELO' ? pizarraModelo : pizarra;
   const recargar = () => ({ GENERAL: cargarPizarraGeneral, PERSONAL: cargarPizarra, MODELO: cargarPizarraModelo })[modoPizarra]();
+  // Si se muestra el día de hoy, la TV pasa sola al día siguiente cada medianoche.
+  const abrirTv = () => {
+    if (modoPizarra === 'GENERAL') {
+      abrirPizarraTv({ modo: 'general', sede_id: selectorGeneral.sede_id, fecha: selectorGeneral.fecha === hoyEcuador() ? 'HOY' : selectorGeneral.fecha });
+      return;
+    }
+    const s = modoPizarra === 'MODELO' ? selectorModelo : selector;
+    if (s.plan_id) abrirPizarraTv({ modo: 'plan', plan_id: s.plan_id, semana: s.semana, dia: s.dia === diaHoy() ? 'HOY' : s.dia });
+  };
   const descripciones = {
     GENERAL: 'Rutina común para pases diarios y acceso general.',
     MODELO: 'Rutina modelo de una membresía, para mostrarla en la pantalla del gimnasio.',
@@ -179,6 +190,7 @@ export function SesionesEntrenamientoPage() {
             {modoPizarra === 'GENERAL' ? <Button variant="contained" color="warning" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar pizarra' : 'Publicar pizarra'}</Button> : null}
             <Button variant="outlined" color="inherit" onClick={recargar} startIcon={<RefreshOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Actualizar</Button>
             <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button>
+            <Button variant="contained" color="warning" onClick={abrirTv} startIcon={<TvOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Abrir en TV</Button>
           </Stack>
         </Stack>
         {modoPizarra === 'PERSONAL' && pizarra?.plan ? <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}><Chip label={pizarra.plan.deportista_nombre} color="warning" /><Chip label={pizarra.plan.nombre} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selector.dia} · Semana ${selector.semana}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack> : null}
