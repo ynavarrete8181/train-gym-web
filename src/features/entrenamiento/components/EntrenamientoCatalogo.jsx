@@ -71,7 +71,7 @@ const configs = {
     obtener: 'obtenerPlanes',
     crear: 'crearPlan',
     actualizar: 'actualizarPlan',
-    inicial: { id: null, cliente_id: '', entrenador_id: '', nombre: '', objetivo: '', fecha_inicio: hoy(), fecha_fin: '', estado: 'BORRADOR', observaciones: '' },
+    inicial: { id: null, cliente_id: '', entrenador_id: '', nombre: '', sistema: '', objetivo: '', fecha_inicio: hoy(), fecha_fin: '', estado: 'BORRADOR', observaciones: '' },
   },
   rutinas: {
     titulo: 'Rutinas',
@@ -319,6 +319,9 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
           {(catalogos.entrenadores || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}
         </TextField>
         <TextField label="Nombre del plan" name="nombre" value={formData.nombre || ''} onChange={onChange} required size="small" />
+        <TextField select label="Sistema" name="sistema" value={formData.sistema || ''} onChange={onChange} required size="small">
+          {(catalogos.sistemas || []).map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+        </TextField>
         <TextField label="Fecha inicio" name="fecha_inicio" type="date" value={formData.fecha_inicio || ''} onChange={onChange} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
         <TextField label="Fecha fin" name="fecha_fin" type="date" value={formData.fecha_fin || ''} onChange={onChange} size="small" slotProps={{ inputLabel: { shrink: true } }} />
         <TextField select label="Estado" name="estado" value={formData.estado || 'BORRADOR'} onChange={onChange} required size="small">
@@ -453,6 +456,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
       { key: 'nombre', header: <TableCell key="nombre">Plan</TableCell>, render: (item) => <Box><Typography variant="body2" fontWeight="600">{item.nombre}</Typography>{item.modelo_origen_id ? <Typography variant="caption" color="text.secondary">Desde una rutina modelo</Typography> : null}</Box> },
       { key: 'cliente', header: filtro('cliente', 'Cliente', opciones(meta.opciones_filtro?.cliente)), render: (item) => <Box><Typography variant="body2">{item.cliente_nombre}</Typography><Typography variant="caption" color="text.secondary">{item.codigo_deportista}</Typography></Box> },
       { key: 'entrenador', header: filtro('entrenador', 'Entrenador', opciones(meta.opciones_filtro?.entrenador)), render: (item) => item.entrenador_nombre || 'Sin asignar' },
+      { key: 'sistema', header: filtro('sistema', 'Sistema', opciones([...(meta.catalogos?.sistemas || []), 'Sin sistema'])), render: (item) => item.sistema || 'Sin sistema' },
       { key: 'vigencia', header: <TableCell key="vigencia">Vigencia</TableCell>, render: (item) => `${fecha(item.fecha_inicio)} - ${fecha(item.fecha_fin) || 'Abierto'}` },
       { key: 'estado', header: filtro('estado', 'Estado', opciones(estadosPlan)), render: (item) => <StatusChip estado={String(item.estado || '').toLowerCase()} /> },
     ];
@@ -485,8 +489,8 @@ function normalizar(tipo, data) {
   }
 
   if (tipo === 'planes') {
-    if (!data.cliente_id || !data.nombre || !data.fecha_inicio || !data.estado) return null;
-    return { cliente_id: Number(data.cliente_id), entrenador_id: data.entrenador_id ? Number(data.entrenador_id) : null, nombre: data.nombre, objetivo: data.objetivo || null, fecha_inicio: data.fecha_inicio, fecha_fin: data.fecha_fin || null, estado: data.estado, observaciones: data.observaciones || null };
+    if (!data.cliente_id || !data.nombre || !data.sistema || !data.fecha_inicio || !data.estado) return null;
+    return { cliente_id: Number(data.cliente_id), entrenador_id: data.entrenador_id ? Number(data.entrenador_id) : null, nombre: data.nombre, sistema: data.sistema, objetivo: data.objetivo || null, fecha_inicio: data.fecha_inicio, fecha_fin: data.fecha_fin || null, estado: data.estado, observaciones: data.observaciones || null };
   }
 
   if (tipo === 'rutinas') {

@@ -21,7 +21,9 @@ import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { ArmarRutina, SEXOS } from './ArmarRutina.jsx';
 
 const ESTADOS = { BORRADOR: 'Borrador', ACTIVO: 'Activa', PAUSADO: 'Pausada' };
-const vacio = { id: null, nombre: '', membresia_plan_id: '', genero: '', estado: 'BORRADOR', objetivo: '', observaciones: '' };
+const vacio = { id: null, nombre: '', sistema: '', membresia_plan_id: '', genero: '', estado: 'BORRADOR', objetivo: '', observaciones: '' };
+// La membresía solo sugiere el sistema; el entrenador puede cambiarlo.
+const sistemaSugerido = (membresia = '') => (/h[ií]brido/i.test(membresia) ? 'Híbrido' : /deportivo/i.test(membresia) ? 'Deportivo General' : /musculaci/i.test(membresia) ? 'Musculación' : '');
 const sexoDe = (genero) => SEXOS[genero] || 'Mujeres y hombres';
 const mensajeDe = (error, generico) => {
   const datos = error?.response?.data || {};
@@ -64,10 +66,10 @@ export function RutinasModeloCatalogo() {
   );
 
   const guardar = async () => {
-    if (!form.nombre.trim() || !form.membresia_plan_id) { setAviso({ mensaje: 'Indica el nombre y la membresía.', tipo: 'warning' }); return; }
+    if (!form.nombre.trim() || !form.membresia_plan_id || !form.sistema) { setAviso({ mensaje: 'Indica el nombre, la membresía y el sistema.', tipo: 'warning' }); return; }
     setOcupado(true);
     try {
-      const datos = { nombre: form.nombre.trim(), membresia_plan_id: Number(form.membresia_plan_id), genero: form.genero || null, estado: form.estado, objetivo: form.objetivo || null, observaciones: form.observaciones || null };
+      const datos = { nombre: form.nombre.trim(), sistema: form.sistema, membresia_plan_id: Number(form.membresia_plan_id), genero: form.genero || null, estado: form.estado, objetivo: form.objetivo || null, observaciones: form.observaciones || null };
       const r = form.id ? await entrenamientoServicio.actualizarModelo(form.id, datos) : await entrenamientoServicio.crearModelo(datos);
       setAviso({ mensaje: form.id ? 'Rutina modelo actualizada.' : 'Rutina modelo creada. Ahora arma sus días.', tipo: 'success' });
       setForm(null);
@@ -94,6 +96,10 @@ export function RutinasModeloCatalogo() {
   if (form) {
     const grid = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 };
     const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+    const cambiarMembresia = (e) => {
+      const nombre = (catalogos.membresias || []).find((m) => m.id === e.target.value)?.nombre;
+      setForm({ ...form, membresia_plan_id: e.target.value, sistema: form.sistema || sistemaSugerido(nombre) });
+    };
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={form.id ? 'Editar rutina modelo' : 'Nueva rutina modelo'} descripcion="Para qué membresía y sexo es; los días se arman después." icono={<ViewWeekOutlinedIcon />} acciones={<BotonVolver onClick={() => setForm(null)} />} />
@@ -103,8 +109,11 @@ export function RutinasModeloCatalogo() {
               <Typography sx={formStyles.modalSeccionTitulo}>Datos de la rutina modelo</Typography>
               <Box sx={grid}>
                 <TextField label="Nombre" name="nombre" value={form.nombre} onChange={cambiar} required size="small" placeholder="Híbrido mujer · fuerza" />
-                <TextField select label="Membresía" name="membresia_plan_id" value={form.membresia_plan_id} onChange={cambiar} required size="small">
+                <TextField select label="Membresía" name="membresia_plan_id" value={form.membresia_plan_id} onChange={cambiarMembresia} required size="small">
                   {(catalogos.membresias || []).map((m) => <MenuItem key={m.id} value={m.id}>{m.nombre}</MenuItem>)}
+                </TextField>
+                <TextField select label="Sistema" name="sistema" value={form.sistema || ''} onChange={cambiar} required size="small">
+                  {(catalogos.sistemas || []).map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
                 </TextField>
                 <TextField select label="Sexo" name="genero" value={form.genero} onChange={cambiar} size="small">
                   <MenuItem value="">Mujeres y hombres</MenuItem>
@@ -114,7 +123,7 @@ export function RutinasModeloCatalogo() {
                   helperText={form.estado === 'ACTIVO' ? 'La ven en la app los clientes de esa membresía y sexo sin plan propio.' : 'No la ve ningún cliente todavía.'}>
                   {Object.entries(ESTADOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
                 </TextField>
-                <TextField label="Objetivo" name="objetivo" value={form.objetivo || ''} onChange={cambiar} size="small" multiline minRows={2} sx={{ gridColumn: { md: 'span 2' } }} />
+                <TextField label="Objetivo" name="objetivo" value={form.objetivo || ''} onChange={cambiar} size="small" multiline minRows={2} />
                 <TextField label="Observaciones" name="observaciones" value={form.observaciones || ''} onChange={cambiar} size="small" multiline minRows={2} sx={{ gridColumn: { md: 'span 3' } }} />
               </Box>
             </Box>
@@ -137,6 +146,7 @@ export function RutinasModeloCatalogo() {
           <TableHead>
             <TableRow>
               {filtro('nombre', 'Rutina', items.map((i) => ({ value: i.nombre, label: i.nombre })))}
+              {filtro('sistema', 'Sistema', [...(catalogos.sistemas || []), 'Sin sistema'].map((s) => ({ value: s, label: s })))}
               {filtro('membresia', 'Membresía', (catalogos.membresias || []).map((m) => ({ value: m.nombre, label: m.nombre })))}
               {filtro('genero', 'Sexo', [{ value: 'FEMENINO', label: 'Mujer' }, { value: 'MASCULINO', label: 'Hombre' }, { value: 'AMBOS', label: 'Mujeres y hombres' }])}
               <TableCell>Contenido</TableCell>
@@ -149,6 +159,7 @@ export function RutinasModeloCatalogo() {
             {items.map((item) => (
               <TableRow key={item.id} hover>
                 <TableCell><Typography variant="body2" fontWeight={600}>{item.nombre}</Typography>{item.objetivo ? <Typography variant="caption" color="text.secondary">{item.objetivo}</Typography> : null}</TableCell>
+                <TableCell>{item.sistema || 'Sin sistema'}</TableCell>
                 <TableCell>{item.membresia_plan_nombre}</TableCell>
                 <TableCell>{sexoDe(item.genero)}</TableCell>
                 <TableCell>{Number(item.semanas) ? `${Math.ceil(item.semanas / 4)} mes(es) · ${item.semanas} sem. · ${item.ejercicios} ejerc.` : 'Sin armar'}</TableCell>
@@ -160,12 +171,12 @@ export function RutinasModeloCatalogo() {
                     <Tooltip title={Number(item.semanas) ? 'Copiar a un cliente para personalizar' : 'Primero arma la rutina'}><span>
                       <IconButton sx={dbanuStyles.actionEdit} disabled={!Number(item.semanas)} onClick={() => setAsignar({ modelo: item, cliente: null, fecha_inicio: hoyEcuador(), entrenador_id: '' })}><PersonAddAltOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
                     </span></Tooltip>
-                    <Tooltip title="Editar"><IconButton sx={dbanuStyles.actionEdit} onClick={() => setForm({ ...vacio, ...item, genero: item.genero || '', objetivo: item.objetivo || '', observaciones: item.observaciones || '' })}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                    <Tooltip title="Editar"><IconButton sx={dbanuStyles.actionEdit} onClick={() => setForm({ ...vacio, ...item, sistema: item.sistema || '', genero: item.genero || '', objetivo: item.objetivo || '', observaciones: item.observaciones || '' })}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
                   </Stack>
                 </TableCell>
               </TableRow>
             ))}
-            {items.length === 0 ? <TablaEstadoFila colSpan={7} cargando={cargando} texto="Todavía no hay rutinas modelo. Crea una por membresía y sexo." /> : null}
+            {items.length === 0 ? <TablaEstadoFila colSpan={8} cargando={cargando} texto="Todavía no hay rutinas modelo. Crea una por membresía y sexo." /> : null}
           </TableBody>
         </TablaGestion>
       </Paper>
