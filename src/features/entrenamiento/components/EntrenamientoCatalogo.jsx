@@ -61,7 +61,7 @@ const configs = {
     obtener: 'obtenerEjercicios',
     crear: 'crearEjercicio',
     actualizar: 'actualizarEjercicio',
-    inicial: { id: null, nombre: '', grupo_muscular: '', equipamiento: 'Peso corporal', tipo_entrenamiento: '', instrucciones: '', url_recurso: '', activo: true },
+    inicial: { id: null, nombre: '', grupo_muscular: '', equipamiento: 'Peso corporal', tipo_entrenamiento: '', instrucciones: '', url_recurso: '', mide_rm: false, activo: true },
   },
   planes: {
     titulo: 'Planes de entrenamiento',
@@ -302,6 +302,7 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
           <VistaPreviaEjercicioVideo archivo={videoArchivo} videoUrl={formData.video_url} recursoUrl={formData.url_recurso} />
         </Box>}
         <TextField label="Instrucciones" name="instrucciones" value={formData.instrucciones || ''} onChange={onChange} size="small" multiline minRows={3} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }} />
+        <CampoActivo name="mide_rm" label="Se le toma RM" checked={formData.mide_rm} onChange={onChange} />
         <CampoActivo name="activo" checked={formData.activo} onChange={onChange} />
       </Box>
     );
@@ -357,13 +358,16 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
     );
   }
 
+  // Solo los ejercicios marcados «Se le toma RM»; el de un registro anterior se conserva para poder corregirlo.
+  const ejerciciosRm = (catalogos.ejercicios || []).filter((item) => item.mide_rm || item.id === formData.ejercicio_id);
   return (
     <Box sx={grid}>
       <TextField select label="Cliente" name="cliente_id" value={formData.cliente_id || ''} onChange={onChange} required size="small">
         {(catalogos.clientes || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre} - {item.codigo_deportista}</MenuItem>)}
       </TextField>
-      <TextField select label="Ejercicio" name="ejercicio_id" value={formData.ejercicio_id || ''} onChange={onChange} required size="small">
-        {(catalogos.ejercicios || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}
+      <TextField select label="Ejercicio" name="ejercicio_id" value={formData.ejercicio_id || ''} onChange={onChange} required size="small"
+        helperText="Se marcan en Ejercicios con «Se le toma RM»">
+        {ejerciciosRm.map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}
       </TextField>
       <TextField select label="Tipo registro" name="tipo_registro" value={formData.tipo_registro || 'ESTIMADO'} onChange={onChange} required size="small">
         {tiposRm.map((item) => <MenuItem key={item} value={item}>{etiquetasRm[item]}</MenuItem>)}
@@ -434,6 +438,9 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
       { key: 'grupo', header: filtro('grupo', 'Grupo', opciones(meta.opciones_filtro?.grupo)), render: (item) => item.grupo_muscular },
       { key: 'equipamiento', header: filtro('equipamiento', 'Equipamiento', opciones(meta.opciones_filtro?.equipamiento)), render: (item) => item.equipamiento },
       { key: 'tipo', header: filtro('tipo', 'Tipo', opciones(meta.opciones_filtro?.tipo)), render: (item) => item.tipo_entrenamiento || 'Sin tipo' },
+      { key: 'rm', header: filtro('rm', 'RM', [{ value: 'true', label: 'Se toma RM' }, { value: 'false', label: 'Sin RM' }]), render: (item) => (item.mide_rm
+        ? <Chip size="small" color="primary" variant="outlined" label="Se toma RM" />
+        : <Typography variant="body2" color="text.secondary">Sin RM</Typography>) },
       { key: 'video', header: filtro('video', 'Video', opciones(['Con video', 'Sin video'])), render: (item) => (item.video_path || item.url_recurso
         ? <Chip size="small" color="success" variant="outlined" label="Con video" />
         : <Chip size="small" color="warning" variant="outlined" label="Sin video" />) },
@@ -474,7 +481,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
 function normalizar(tipo, data) {
   if (tipo === 'ejercicios') {
     if (!data.nombre || !data.grupo_muscular || !data.equipamiento) return null;
-    return { nombre: data.nombre, grupo_muscular: data.grupo_muscular, equipamiento: data.equipamiento, tipo_entrenamiento: data.tipo_entrenamiento || null, instrucciones: data.instrucciones || null, url_recurso: data.url_recurso || null, activo: Boolean(data.activo) };
+    return { nombre: data.nombre, grupo_muscular: data.grupo_muscular, equipamiento: data.equipamiento, tipo_entrenamiento: data.tipo_entrenamiento || null, instrucciones: data.instrucciones || null, url_recurso: data.url_recurso || null, mide_rm: Boolean(data.mide_rm), activo: Boolean(data.activo) };
   }
 
   if (tipo === 'planes') {
