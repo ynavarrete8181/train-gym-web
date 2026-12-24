@@ -5,6 +5,10 @@ export const entrenamientoServicio = {
     const { data } = await api.get('/base/entrenamiento/planificacion/deportistas');
     return data;
   },
+  obtenerRutinaDeportista: async (deportistaId, params) => {
+    const { data } = await api.get(`/base/gimnasio/mi-entrenamiento/deportistas/${deportistaId}/rutina`, { params });
+    return data;
+  },
   asignarEntrenadorEjecutor: async (deportistaId, entrenadorId) => {
     const { data } = await api.put(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/entrenador`, { entrenador_id: entrenadorId });
     return data;

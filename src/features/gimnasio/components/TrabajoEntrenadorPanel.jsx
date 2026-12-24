@@ -1,5 +1,6 @@
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
@@ -8,6 +9,7 @@ import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { useTablaLocal } from '../../../components/tables/useTablaLocal.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
+import { RutinaDeportista } from '../../entrenamiento/components/RutinaDeportista.jsx';
 import { FichaInicialDeportista } from './FichaInicialDeportista.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 
@@ -18,6 +20,7 @@ export function TrabajoEntrenadorPanel({ tipo }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [seleccionado, setSeleccionado] = useState(null);
+  const [rutinaDe, setRutinaDe] = useState(null);
   const [notificacion, setNotificacion] = useState({ mensaje: '', tipo: 'info' });
   const tabla = useTablaLocal(items, {});
 
@@ -56,6 +59,8 @@ export function TrabajoEntrenadorPanel({ tipo }) {
 
     return () => { activo = false; };
   }, [esDeportistas]);
+
+  if (esDeportistas && rutinaDe) return <RutinaDeportista deportista={{ id: rutinaDe.deportista_id, nombre: rutinaDe.deportista_nombre }} onVolver={() => setRutinaDe(null)} />;
 
   if (esDeportistas && seleccionado) return <Box className="page-wrapper">
     <PageHeader titulo="Ficha inicial del deportista" descripcion={seleccionado.deportista_nombre || seleccionado.codigo_deportista || 'Valoración inicial'} icono={<AssignmentOutlinedIcon />} acciones={<Button variant="outlined" size="small" startIcon={<ArrowBackOutlinedIcon />} onClick={() => setSeleccionado(null)}>Volver</Button>} />
@@ -111,7 +116,7 @@ export function TrabajoEntrenadorPanel({ tipo }) {
                 <TableCell>{item.dia_semana || '—'}</TableCell>
                 <TableCell>{item.hora_inicio && item.hora_fin ? `${item.hora_inicio} - ${item.hora_fin}` : '—'}</TableCell>
                 <TableCell><Chip size="small" label={item.estado || 'ACTIVO'} variant="outlined" /></TableCell>
-                <TableCell align="right"><Button size="small" variant="outlined" startIcon={<AssignmentOutlinedIcon />} disabled={!item.deportista_id} onClick={() => setSeleccionado(item)}>Ficha inicial</Button></TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}><Button size="small" variant="outlined" startIcon={<ViewWeekOutlinedIcon />} disabled={!item.deportista_id} onClick={() => setRutinaDe(item)} sx={{ mr: 0.75 }}>Rutina</Button><Button size="small" variant="outlined" startIcon={<AssignmentOutlinedIcon />} disabled={!item.deportista_id} onClick={() => setSeleccionado(item)}>Ficha inicial</Button></TableCell>
               </> : <>
                 <TableCell><Typography variant="body2" fontWeight={600}>{item.nombre || '—'}</Typography></TableCell>
                 <TableCell>{item.servicio_nombre || '—'}</TableCell>
