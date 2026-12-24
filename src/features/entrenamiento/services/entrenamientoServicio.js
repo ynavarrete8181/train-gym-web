@@ -1,6 +1,14 @@
 import { apiClient as api } from '../../../services/apiClient.js';
 
 export const entrenamientoServicio = {
+  obtenerDeportistasPlanificacion: async () => {
+    const { data } = await api.get('/base/entrenamiento/planificacion/deportistas');
+    return data;
+  },
+  asignarEntrenadorEjecutor: async (deportistaId, entrenadorId) => {
+    const { data } = await api.put(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/entrenador`, { entrenador_id: entrenadorId });
+    return data;
+  },
   obtenerSesiones: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/sesiones', { params });
     return data;

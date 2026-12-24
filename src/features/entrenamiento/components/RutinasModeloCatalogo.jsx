@@ -18,6 +18,7 @@ import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { formStyles } from '../../../styles/formStyles.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
+import { mensajeDeError } from '../utils/mensajeDeError.js';
 import { ArmarRutina, SEXOS } from './ArmarRutina.jsx';
 
 const ESTADOS = { BORRADOR: 'Borrador', ACTIVO: 'Activa', PAUSADO: 'Pausada' };
@@ -25,11 +26,6 @@ const vacio = { id: null, nombre: '', sistema: '', membresia_plan_id: '', genero
 // La membresía solo sugiere el sistema; el entrenador puede cambiarlo.
 const sistemaSugerido = (membresia = '') => (/h[ií]brido/i.test(membresia) ? 'Híbrido' : /deportivo/i.test(membresia) ? 'Deportivo General' : /musculaci/i.test(membresia) ? 'Musculación' : '');
 const sexoDe = (genero) => SEXOS[genero] || 'Mujeres y hombres';
-const mensajeDe = (error, generico) => {
-  const datos = error?.response?.data || {};
-  const errores = datos.errors || datos.errores;
-  return (errores ? Object.values(errores).flat().find(Boolean) : null) || datos.mensaje || datos.message || generico;
-};
 
 /**
  * Rutinas modelo por tipo de membresía (Híbrido, Deportivo, Dirigido…) y sexo, armadas
@@ -55,7 +51,7 @@ export function RutinasModeloCatalogo() {
       setItems(r.datos || []);
       setMeta(r.meta || {});
     } catch (e) {
-      setAviso({ mensaje: mensajeDe(e, 'No se pudieron cargar las rutinas modelo.'), tipo: 'error' });
+      setAviso({ mensaje: mensajeDeError(e, 'No se pudieron cargar las rutinas modelo.'), tipo: 'error' });
     } finally { setCargando(false); }
   };
   useEffect(() => { cargar(); }, []);
@@ -75,7 +71,7 @@ export function RutinasModeloCatalogo() {
       setForm(null);
       if (!form.id && r.datos?.id) setArmar(r.datos.id); else cargar();
     } catch (e) {
-      setAviso({ mensaje: mensajeDe(e, 'No se pudo guardar la rutina modelo.'), tipo: 'error' });
+      setAviso({ mensaje: mensajeDeError(e, 'No se pudo guardar la rutina modelo.'), tipo: 'error' });
     } finally { setOcupado(false); }
   };
 
@@ -87,7 +83,7 @@ export function RutinasModeloCatalogo() {
       setAsignar(null);
       cargar();
     } catch (e) {
-      setAviso({ mensaje: mensajeDe(e, 'No se pudo copiar la rutina al cliente.'), tipo: 'error' });
+      setAviso({ mensaje: mensajeDeError(e, 'No se pudo copiar la rutina al cliente.'), tipo: 'error' });
     } finally { setOcupado(false); }
   };
 

@@ -96,7 +96,11 @@ const configs = {
   },
 };
 
-export function EntrenamientoCatalogo({ tipo }) {
+/**
+ * Con `cliente` se muestra dentro de la ficha de ese deportista: solo sus registros, sin
+ * encabezado propio, y el editor de la rutina lo abre quien lo contiene (`onArmar`).
+ */
+export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, onGuardado = null, accionesExtra = null }) {
   const config = configs[tipo];
   const [vista, setVista] = useState('lista');
   const [items, setItems] = useState([]);
@@ -116,7 +120,7 @@ export function EntrenamientoCatalogo({ tipo }) {
   const cargar = async (parametros = filtros) => {
     setCargando(true);
     try {
-      const response = await entrenamientoServicio[config.obtener](parametros);
+      const response = await entrenamientoServicio[config.obtener](cliente ? { ...parametros, cliente_id: cliente.id } : parametros);
       setItems(response.datos || []);
       setMeta(response.meta || {});
       setCatalogos(response.meta?.catalogos || {});
@@ -153,7 +157,7 @@ export function EntrenamientoCatalogo({ tipo }) {
   };
 
   const handleNuevo = () => {
-    setFormData(config.inicial);
+    setFormData(cliente ? { ...config.inicial, cliente_id: cliente.id } : config.inicial);
     setVideoArchivo(null);
     setVista('formulario');
   };
@@ -206,12 +210,13 @@ export function EntrenamientoCatalogo({ tipo }) {
       setVideoArchivo(null);
       setVista('lista');
       cargar();
+      onGuardado?.();
     } catch (error) {
       showNotificacion(error.response?.data?.mensaje || `Error al guardar ${config.singular.toLowerCase()}`, 'error');
     } finally { setGuardando(false); }
   };
 
-  const columnas = useMemo(() => columnasPorTipo(tipo, meta, filtrosColumna, aplicarFiltroColumna), [tipo, meta, filtrosColumna]);
+  const columnas = useMemo(() => columnasPorTipo(tipo, meta, filtrosColumna, aplicarFiltroColumna).filter((columna) => !cliente || columna.key !== 'cliente'), [tipo, meta, filtrosColumna]);
 
   if (rutinaPlanId) {
     return <ArmarRutina planId={rutinaPlanId} onVolver={() => { setRutinaPlanId(null); cargar(); }} />;
@@ -219,13 +224,13 @@ export function EntrenamientoCatalogo({ tipo }) {
 
   if (vista === 'formulario') {
     return (
-      <Box className="page-wrapper">
-        <PageHeader titulo={`${formData.id ? 'Editar' : (config.femenino ? 'Nueva' : 'Nuevo')} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
+      <Box className={cliente ? undefined : 'page-wrapper'}>
+        {cliente ? null : <PageHeader titulo={`${formData.id ? 'Editar' : (config.femenino ? 'Nueva' : 'Nuevo')} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />}
         <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
           <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
             <Box sx={formStyles.seccion}>
               <Typography sx={formStyles.modalSeccionTitulo}>Datos de {config.singular.toLowerCase()}</Typography>
-              <Formulario tipo={tipo} formData={formData} catalogos={catalogos} onChange={handleChange} videoArchivo={videoArchivo} onVideoArchivo={setVideoArchivo} />
+              <Formulario tipo={tipo} formData={formData} catalogos={catalogos} clienteFijo={Boolean(cliente)} onChange={handleChange} videoArchivo={videoArchivo} onVideoArchivo={setVideoArchivo} />
             </Box>
           </Box>
           <AccionesFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')} />
@@ -236,14 +241,14 @@ export function EntrenamientoCatalogo({ tipo }) {
   }
 
   return (
-    <Box className="page-wrapper">
-      <PageHeader titulo={config.titulo} descripcion={config.descripcion} icono={config.icono} />
-      <Paper className="page-content-container" elevation={0}>
+    <Box className={cliente ? undefined : 'page-wrapper'}>
+      {cliente ? null : <PageHeader titulo={config.titulo} descripcion={config.descripcion} icono={config.icono} />}
+      <Paper className={cliente ? undefined : 'page-content-container'} elevation={0}>
         <GestionToolbar
           total={meta.total || items.length}
           busqueda={filtros.busqueda}
           onBusqueda={(valor) => buscar({ ...filtros, busqueda: valor })}
-          acciones={<Button startIcon={<AddOutlinedIcon />} onClick={handleNuevo} sx={dbanuStyles.addButtonRevive}>Añadir</Button>}
+          acciones={<>{accionesExtra}<Button startIcon={<AddOutlinedIcon />} onClick={handleNuevo} sx={dbanuStyles.addButtonRevive}>Añadir</Button></>}
         />
         <TablaEntrenamiento
           items={items}
@@ -251,7 +256,7 @@ export function EntrenamientoCatalogo({ tipo }) {
           meta={meta}
           cargando={cargando}
           onEditar={handleEditar}
-          onArmar={tipo === 'planes' ? (item) => setRutinaPlanId(item.id) : null}
+          onArmar={tipo === 'planes' ? (item) => (onArmar ? onArmar(item.id) : setRutinaPlanId(item.id)) : null}
           onPageChange={(page) => {
             const nuevos = { ...filtros, page };
             setFiltros(nuevos);
@@ -269,7 +274,7 @@ export function EntrenamientoCatalogo({ tipo }) {
   );
 }
 
-function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideoArchivo }) {
+function Formulario({ tipo, formData, catalogos, clienteFijo, onChange, videoArchivo, onVideoArchivo }) {
   const grid = { display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 };
 
   if (tipo === 'ejercicios') {
@@ -311,7 +316,7 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
   if (tipo === 'planes') {
     return (
       <Box sx={grid}>
-        <TextField select label="Cliente" name="cliente_id" value={formData.cliente_id || ''} onChange={onChange} required size="small">
+        <TextField select label="Cliente" name="cliente_id" value={formData.cliente_id || ''} onChange={onChange} required disabled={clienteFijo} size="small">
           {(catalogos.clientes || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre} - {item.codigo_deportista}</MenuItem>)}
         </TextField>
         <TextField select label="Entrenador" name="entrenador_id" value={formData.entrenador_id || ''} onChange={onChange} size="small">
@@ -365,7 +370,7 @@ function Formulario({ tipo, formData, catalogos, onChange, videoArchivo, onVideo
   const ejerciciosRm = (catalogos.ejercicios || []).filter((item) => item.mide_rm || item.id === formData.ejercicio_id);
   return (
     <Box sx={grid}>
-      <TextField select label="Cliente" name="cliente_id" value={formData.cliente_id || ''} onChange={onChange} required size="small">
+      <TextField select label="Cliente" name="cliente_id" value={formData.cliente_id || ''} onChange={onChange} required disabled={clienteFijo} size="small">
         {(catalogos.clientes || []).map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre} - {item.codigo_deportista}</MenuItem>)}
       </TextField>
       <TextField select label="Ejercicio" name="ejercicio_id" value={formData.ejercicio_id || ''} onChange={onChange} required size="small"
