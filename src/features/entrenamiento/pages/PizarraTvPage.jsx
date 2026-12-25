@@ -5,6 +5,7 @@ import { Box, Button, Typography } from '@mui/material';
 import reviveLogo from '../../../assets/brand/revive-logo.jpeg';
 import { colores } from '../../../styles/colors.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+import { textoTransferencia } from '../utils/transferencias.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 
 /**
@@ -13,6 +14,7 @@ import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
  * y se actualiza sola cada minuto; el entrenador puede seguir editando en su pantalla.
  *
  * URL: /pizarra-tv?modo=plan&plan_id=7&semana=1&dia=HOY  ·  /pizarra-tv?modo=general&sede_id=1&fecha=HOY
+ * Sin «semana» sigue la semana en que va el grupo (o el plan).
  * Con dia=HOY o fecha=HOY toma el día de hoy (hora de Ecuador) en cada actualización.
  */
 const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
@@ -44,7 +46,7 @@ function leerParametros() {
   return {
     modo: p.get('modo') === 'general' ? 'general' : 'plan',
     planId: Number(p.get('plan_id')) || null,
-    semana: Math.max(1, Number(p.get('semana')) || 1),
+    semana: Number(p.get('semana')) || null,
     dia: (p.get('dia') || 'HOY').toUpperCase(),
     sedeId: Number(p.get('sede_id')) || 1,
     fecha: p.get('fecha') || 'HOY',
@@ -95,7 +97,7 @@ export function PizarraTvPage() {
     : plan?.es_modelo ? `${plan.membresia_plan_nombre} · ${GENEROS[plan.genero] || 'Mujeres y hombres'}` : (plan?.deportista_nombre || plan?.nombre || 'Rutina');
   const subtitulo = parametros.modo === 'general'
     ? [general?.sede_nombre, datos?.fecha].filter(Boolean).join(' · ')
-    : datos?.dia ? `${DIA_LARGO[datos.dia]} · Mes ${Math.ceil(parametros.semana / 4)} · Semana ${((parametros.semana - 1) % 4) + 1}` : '';
+    : datos?.dia ? `${DIA_LARGO[datos.dia]} · Mes ${Math.ceil(datos.plan.semana / 4)} · Semana ${((datos.plan.semana - 1) % 4) + 1}` : '';
   const objetivo = parametros.modo === 'general' ? general?.objetivo : plan?.objetivo;
   const tarjetas = parametros.modo === 'general'
     ? (datos?.general?.ejercicios || []).map((e) => ({
@@ -138,7 +140,7 @@ export function PizarraTvPage() {
             {t.descanso ? <Typography sx={{ fontSize: { xs: 15, md: 20 }, color: 'rgba(255,255,255,.75)' }}>Descanso {t.descanso} s</Typography> : null}
             {t.nota ? <Typography sx={{ fontSize: { xs: 15, md: 19 }, color: 'rgba(255,255,255,.75)', mt: .5 }}>{t.nota}</Typography> : null}
             {t.transferencias.map((tr) => <Typography key={tr.id} sx={{ display: 'flex', alignItems: 'center', gap: .8, mt: 1, fontSize: { xs: 15, md: 20 }, fontWeight: 700 }}>
-              <SwapHorizOutlinedIcon sx={{ color: colores.acento }} /> {tr.ejercicio_nombre}
+              <SwapHorizOutlinedIcon sx={{ color: colores.acento }} /> {tr.modo_aplicacion === 'AL_TERMINAR' ? 'Al terminar' : 'Tras cada serie'}: {textoTransferencia(tr)}
             </Typography>)}
           </Box>
         ))}

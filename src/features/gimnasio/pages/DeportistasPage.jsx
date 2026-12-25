@@ -41,7 +41,7 @@ import { InformeProgresoDeportista } from '../components/InformeProgresoDeportis
 import { PruebasRendimientoDeportista } from '../../entrenamiento/components/PruebasRendimientoDeportista.jsx';
 import { AsignacionesClienteTable } from '../components/AsignacionesClienteTable.jsx';
 import { confirmarAccion } from '../../../utils/confirmacion.js';
-import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS } from '../../entrenamiento/utils/rm.js';
+import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS, tipoRmEditable } from '../../entrenamiento/utils/rm.js';
 import { entrenamientoServicio } from '../../entrenamiento/services/entrenamientoServicio.js';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { uiTokens } from '../../../styles/uiTokens.js';
@@ -2823,6 +2823,7 @@ export function DeportistasPage() {
   const handleEditarRm = (r) => {
     setRmForm({
       ...r,
+      tipo_registro: tipoRmEditable(r.tipo_registro),
       fecha_registro: limpiarFechaRm(r.fecha_registro),
     });
   };

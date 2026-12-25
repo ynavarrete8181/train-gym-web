@@ -4,8 +4,11 @@ export const TIPOS_RM = {
   DIRECTO: 'Directo (1 repetición)',
   ESTIMADO: 'Estimado (2 a 10 repeticiones)',
 };
-export const TIPOS_RM_CORTOS = { INICIAL: 'A ojo', DIRECTO: 'Directo', ESTIMADO: 'Estimado' };
+export const TIPOS_RM_CORTOS = { INICIAL: 'A ojo', DIRECTO: 'Directo', ESTIMADO: 'Estimado', DEPORTISTA: 'Puesto por el deportista' };
 export const AYUDA_RM = { INICIAL: 'Es el peso que pones a ojo', DIRECTO: 'Es el peso levantado', ESTIMADO: 'Peso × (1 + repeticiones / 30)' };
+
+/** Al corregir el RM que puso el deportista pasa a ser del entrenador: «a ojo» mientras no lo mida. */
+export const tipoRmEditable = (tipo) => (tipo in TIPOS_RM ? tipo : 'INICIAL');
 
 /** Misma fórmula que el backend (Epley), que es quien calcula al guardar. */
 export function calcularRm({ tipo_registro: tipo, peso, repeticiones }) {

@@ -22,7 +22,7 @@ import { mensajeDeError } from '../utils/mensajeDeError.js';
 import { ArmarRutina, SEXOS } from './ArmarRutina.jsx';
 
 const ESTADOS = { BORRADOR: 'Borrador', ACTIVO: 'Activa', PAUSADO: 'Pausada' };
-const vacio = { id: null, nombre: '', sistema: '', membresia_plan_id: '', genero: '', estado: 'BORRADOR', objetivo: '', observaciones: '' };
+const vacio = { id: null, nombre: '', sistema: '', membresia_plan_id: '', genero: '', estado: 'BORRADOR', fecha_inicio: '', objetivo: '', observaciones: '' };
 // La membresía solo sugiere el sistema; el entrenador puede cambiarlo.
 const sistemaSugerido = (membresia = '') => (/h[ií]brido/i.test(membresia) ? 'Híbrido' : /deportivo/i.test(membresia) ? 'Deportivo General' : /musculaci/i.test(membresia) ? 'Musculación' : '');
 const sexoDe = (genero) => SEXOS[genero] || 'Mujeres y hombres';
@@ -65,7 +65,7 @@ export function RutinasModeloCatalogo() {
     if (!form.nombre.trim() || !form.membresia_plan_id || !form.sistema) { setAviso({ mensaje: 'Indica el nombre, la membresía y el sistema.', tipo: 'warning' }); return; }
     setOcupado(true);
     try {
-      const datos = { nombre: form.nombre.trim(), sistema: form.sistema, membresia_plan_id: Number(form.membresia_plan_id), genero: form.genero || null, estado: form.estado, objetivo: form.objetivo || null, observaciones: form.observaciones || null };
+      const datos = { nombre: form.nombre.trim(), sistema: form.sistema, membresia_plan_id: Number(form.membresia_plan_id), genero: form.genero || null, estado: form.estado, fecha_inicio: form.fecha_inicio || hoyEcuador(), objetivo: form.objetivo || null, observaciones: form.observaciones || null };
       const r = form.id ? await entrenamientoServicio.actualizarModelo(form.id, datos) : await entrenamientoServicio.crearModelo(datos);
       setAviso({ mensaje: form.id ? 'Rutina modelo actualizada.' : 'Rutina modelo creada. Ahora arma sus días.', tipo: 'success' });
       setForm(null);
@@ -119,6 +119,8 @@ export function RutinasModeloCatalogo() {
                   helperText={form.estado === 'ACTIVO' ? 'La ven en la app los clientes de esa membresía y sexo sin plan propio.' : 'No la ve ningún cliente todavía.'}>
                   {Object.entries(ESTADOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
                 </TextField>
+                <TextField label="El grupo empieza el" name="fecha_inicio" type="date" value={form.fecha_inicio} onChange={cambiar} size="small" slotProps={{ inputLabel: { shrink: true } }}
+                  helperText="Esa es la semana 1 para todos. Cambia cada lunes y quien llega después entra en la semana del grupo." />
                 <TextField label="Objetivo" name="objetivo" value={form.objetivo || ''} onChange={cambiar} size="small" multiline minRows={2} />
                 <TextField label="Observaciones" name="observaciones" value={form.observaciones || ''} onChange={cambiar} size="small" multiline minRows={2} sx={{ gridColumn: { md: 'span 3' } }} />
               </Box>
@@ -136,7 +138,7 @@ export function RutinasModeloCatalogo() {
       <PageHeader titulo="Rutinas" descripcion="Rutinas modelo por membresía y sexo, armadas por mes, semana y día." icono={<ViewWeekOutlinedIcon />} />
       <Paper className="page-content-container" elevation={0}>
         <GestionToolbar total={meta.total || 0} busqueda={filtros.busqueda} onBusqueda={(v) => recargar({ busqueda: v, page: 1 })}
-          acciones={<Button startIcon={<AddOutlinedIcon />} onClick={() => setForm(vacio)} sx={dbanuStyles.addButtonRevive}>Añadir</Button>} />
+          acciones={<Button startIcon={<AddOutlinedIcon />} onClick={() => setForm({ ...vacio, fecha_inicio: hoyEcuador() })} sx={dbanuStyles.addButtonRevive}>Añadir</Button>} />
         <TablaGestion total={meta.total || 0} filtrados={meta.total || 0} page={meta.pagina_actual || 1} rowsPerPage={meta.por_pagina || 5}
           onPageChange={(page) => recargar({ page })} onRowsPerPageChange={(per) => recargar({ page: 1, per_page: per })} cargando={cargando}>
           <TableHead>
@@ -158,7 +160,7 @@ export function RutinasModeloCatalogo() {
                 <TableCell>{item.sistema || 'Sin sistema'}</TableCell>
                 <TableCell>{item.membresia_plan_nombre}</TableCell>
                 <TableCell>{sexoDe(item.genero)}</TableCell>
-                <TableCell>{Number(item.semanas) ? `${Math.ceil(item.semanas / 4)} mes(es) · ${item.semanas} sem. · ${item.ejercicios} ejerc.` : 'Sin armar'}</TableCell>
+                <TableCell>{Number(item.semanas) ? `${Math.ceil(item.semanas / 4)} mes(es) · ${item.semanas} sem. · ${item.ejercicios} ejerc.` : 'Sin armar'}{item.semana_en_curso ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Va en la semana {item.semana_en_curso}</Typography> : null}</TableCell>
                 <TableCell>{Number(item.copias) ? `${item.copias} cliente(s)` : '—'}</TableCell>
                 <TableCell><StatusChip estado={item.estado === 'ACTIVO' ? 'activo' : item.estado === 'PAUSADO' ? 'congelada' : 'pendiente'} label={ESTADOS[item.estado] || item.estado} /></TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -167,7 +169,7 @@ export function RutinasModeloCatalogo() {
                     <Tooltip title={Number(item.semanas) ? 'Copiar a un cliente para personalizar' : 'Primero arma la rutina'}><span>
                       <IconButton sx={dbanuStyles.actionEdit} disabled={!Number(item.semanas)} onClick={() => setAsignar({ modelo: item, cliente: null, fecha_inicio: hoyEcuador(), entrenador_id: '' })}><PersonAddAltOutlinedIcon sx={{ fontSize: 17 }} /></IconButton>
                     </span></Tooltip>
-                    <Tooltip title="Editar"><IconButton sx={dbanuStyles.actionEdit} onClick={() => setForm({ ...vacio, ...item, sistema: item.sistema || '', genero: item.genero || '', objetivo: item.objetivo || '', observaciones: item.observaciones || '' })}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
+                    <Tooltip title="Editar"><IconButton sx={dbanuStyles.actionEdit} onClick={() => setForm({ ...vacio, ...item, sistema: item.sistema || '', genero: item.genero || '', fecha_inicio: String(item.fecha_inicio || '').slice(0, 10), objetivo: item.objetivo || '', observaciones: item.observaciones || '' })}><EditOutlinedIcon sx={{ fontSize: 17 }} /></IconButton></Tooltip>
                   </Stack>
                 </TableCell>
               </TableRow>

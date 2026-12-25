@@ -16,6 +16,7 @@ import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { DialogPizarraGeneral } from '../components/DialogPizarraGeneral.jsx';
+import { MODOS_TRANSFERENCIA, textoTransferencia } from '../utils/transferencias.js';
 import { abrirPizarraTv } from '../services/pizarraTv.js';
 
 const estados = ['PROGRAMADA', 'EN_CURSO', 'COMPLETADA', 'CANCELADA'];
@@ -79,7 +80,7 @@ export function SesionesEntrenamientoPage() {
       // Primero las activas: son las que ven los clientes en la app.
       const datos = [...(r.datos || [])].sort((a, b) => Number(b.estado === 'ACTIVO') - Number(a.estado === 'ACTIVO'));
       setModelos(datos);
-      if (datos[0]) setSelectorModelo((actual) => ({ ...actual, plan_id: datos[0].id }));
+      if (datos[0]) setSelectorModelo((actual) => ({ ...actual, plan_id: datos[0].id, semana: datos[0].semana_en_curso || 1 }));
     }).catch(() => setError('No se pudieron cargar las rutinas modelo para la pizarra.'));
   }, []);
 
@@ -107,7 +108,9 @@ export function SesionesEntrenamientoPage() {
       return;
     }
     const s = modoPizarra === 'MODELO' ? selectorModelo : selector;
-    if (s.plan_id) abrirPizarraTv({ modo: 'plan', plan_id: s.plan_id, semana: s.semana, dia: s.dia === diaHoy() ? 'HOY' : s.dia });
+    const vigente = vistaPlan?.plan?.semana_en_curso === s.semana && s.dia === diaHoy();
+    // Con lo de hoy en pantalla, la TV avanza sola de día y de semana.
+    if (s.plan_id) abrirPizarraTv({ modo: 'plan', plan_id: s.plan_id, semana: vigente ? null : s.semana, dia: s.dia === diaHoy() ? 'HOY' : s.dia });
   };
   const descripciones = {
     GENERAL: 'Rutina común para pases diarios y acceso general.',
@@ -164,11 +167,11 @@ export function SesionesEntrenamientoPage() {
           <Box><Typography variant="h5" fontWeight="900">Pizarra de entrenamiento</Typography><Typography variant="body2" sx={{ color: 'rgba(255,255,255,.7)' }}>{descripciones[modoPizarra]}</Typography><Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.2, flexWrap: 'wrap' }}><Button size="small" variant={modoPizarra === 'GENERAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('GENERAL')}>Pizarra general</Button><Button size="small" variant={modoPizarra === 'MODELO' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('MODELO')}>Rutinas modelo</Button><Button size="small" variant={modoPizarra === 'PERSONAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('PERSONAL')}>Planes personalizados</Button></Stack></Box>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', minWidth: 0 }}>
             {modoPizarra === 'MODELO' ? <>
-              <TextField select size="small" label="Rutina modelo" value={selectorModelo.plan_id} onChange={(e) => setSelectorModelo({ ...selectorModelo, plan_id: e.target.value, semana: 1 })} sx={{ width: { xs: '100%', sm: 320 }, bgcolor: 'white', borderRadius: 1 }}>
+              <TextField select size="small" label="Rutina modelo" value={selectorModelo.plan_id} onChange={(e) => setSelectorModelo({ ...selectorModelo, plan_id: e.target.value, semana: modelos.find((m) => m.id === e.target.value)?.semana_en_curso || 1 })} sx={{ width: { xs: '100%', sm: 320 }, bgcolor: 'white', borderRadius: 1 }}>
                 {modelos.length ? modelos.map((m) => <MenuItem key={m.id} value={m.id}>{etiquetaModelo(m)}</MenuItem>) : <MenuItem value="" disabled>No hay rutinas modelo</MenuItem>}
               </TextField>
               <TextField select size="small" label="Semana" value={Math.min(selectorModelo.semana, semanasModelo)} onChange={(e) => setSelectorModelo({ ...selectorModelo, semana: Number(e.target.value) })} sx={{ minWidth: 165, bgcolor: 'white', borderRadius: 1 }}>
-                {Array.from({ length: semanasModelo }, (_, i) => i + 1).map((semana) => <MenuItem key={semana} value={semana}>{etiquetaSemana(semana)}</MenuItem>)}
+                {Array.from({ length: semanasModelo }, (_, i) => i + 1).map((semana) => <MenuItem key={semana} value={semana}>{etiquetaSemana(semana)}{semana === modeloActual?.semana_en_curso ? ' · actual' : ''}</MenuItem>)}
               </TextField>
               <TextField select size="small" label="Día" value={selectorModelo.dia} onChange={(e) => setSelectorModelo({ ...selectorModelo, dia: e.target.value })} sx={{ minWidth: 135, bgcolor: 'white', borderRadius: 1 }}>
                 {dias.map((dia) => <MenuItem key={dia} value={dia}>{dia}</MenuItem>)}
@@ -200,7 +203,7 @@ export function SesionesEntrenamientoPage() {
           {modoPizarra === 'GENERAL' ? (pizarraGeneral?.ejercicios || []).map((ejercicio) => <Paper key={ejercicio.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}><Typography fontWeight="900" color="#0f172a">{ejercicio.orden}. {ejercicio.ejercicio_nombre}</Typography><Typography variant="caption" color="text.secondary">{ejercicio.bloque} · {ejercicio.grupo_muscular} · {ejercicio.equipamiento}</Typography><Stack direction="row" spacing={.8} useFlexGap sx={{ flexWrap: 'wrap', mt: 1.5 }}><Chip size="small" label={`${ejercicio.series} series`} /><Chip size="small" label={ejercicio.repeticiones ? `${ejercicio.repeticiones} reps` : `${ejercicio.tiempo_segundos}s`} color="warning" />{ejercicio.descanso_segundos ? <Chip size="small" label={`Descanso ${ejercicio.descanso_segundos}s`} /> : null}</Stack><Typography variant="body2" sx={{ mt: 1.3, color: '#475569' }}>{ejercicio.indicaciones}</Typography></Paper>) : (vistaPlan?.rutinas || []).map((rutina) => <Paper key={rutina.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}><Box><Typography fontWeight="900" color="#0f172a">{rutina.orden}. {rutina.ejercicio_nombre}</Typography><Typography variant="caption" color="text.secondary">{rutina.bloque || 'General'} · {rutina.grupo_muscular}</Typography></Box>{rutina.rm_estimado ? <Chip size="small" label={`RM ${numero(rutina.rm_estimado)} kg`} color="success" /> : null}</Stack>
             <Stack spacing={0.7} sx={{ mt: 1.5 }}>{(rutina.series_detalle || []).map((serie) => <Box key={serie.id ?? `serie-${serie.numero_serie}`} sx={{ px: 1.2, py: .8, borderRadius: 1.5, bgcolor: 'white', border: '1px solid #e2e8f0' }}><Typography variant="body2" fontWeight="800">S{serie.numero_serie} · {serie.repeticiones || '—'} reps · {textoSerie(serie)}</Typography><Typography variant="caption" color="text.secondary">{serie.carga_kg != null ? `${numero(serie.carga_kg)} kg · ${numero(serie.carga_lb)} lb` : serie.porcentaje_rm != null ? 'Según el RM de cada persona' : 'Sin carga en kg'}{serie.descanso_segundos ? ` · descanso ${serie.descanso_segundos}s` : ''}</Typography></Box>)}</Stack>
-            {(rutina.transferencias || []).map((transferencia) => <Box key={transferencia.id} sx={{ mt: 1.2, p: 1.1, borderRadius: 1.5, bgcolor: '#fff7ed', border: '1px solid #fed7aa' }}><Stack direction="row" spacing={.7} sx={{ alignItems: 'center' }}><SwapHorizOutlinedIcon fontSize="small" color="warning" /><Typography variant="body2" fontWeight="900">{transferencia.ejercicio_nombre}</Typography></Stack><Typography variant="caption" color="text.secondary">Después de cada serie · {(transferencia.series || []).map((s) => s.repeticiones ? `${s.repeticiones} reps` : s.distancia_metros ? `${s.distancia_metros} m` : `${s.tiempo_segundos}s`).join(' / ')}</Typography></Box>)}
+            {(rutina.transferencias || []).map((transferencia) => <Box key={transferencia.id} sx={{ mt: 1.2, p: 1.1, borderRadius: 1.5, bgcolor: '#fff7ed', border: '1px solid #fed7aa' }}><Stack direction="row" spacing={.7} sx={{ alignItems: 'center' }}><SwapHorizOutlinedIcon fontSize="small" color="warning" /><Typography variant="body2" fontWeight="900">{textoTransferencia(transferencia)}</Typography></Stack><Typography variant="caption" color="text.secondary">{MODOS_TRANSFERENCIA[transferencia.modo_aplicacion]}</Typography></Box>)}
           </Paper>)}
         </Box>
         {!cargandoPizarra && modoPizarra === 'MODELO' && !modelos.length ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>Todavía no hay rutinas modelo. Créalas en Entrenamiento → Rutinas.</Typography> : null}

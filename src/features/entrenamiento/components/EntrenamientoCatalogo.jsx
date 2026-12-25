@@ -20,7 +20,7 @@ import { formStyles } from '../../../styles/formStyles.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
-import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS } from '../utils/rm.js';
+import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS, tipoRmEditable } from '../utils/rm.js';
 import { ArmarRutina } from './ArmarRutina.jsx';
 
 const diasSemana = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
@@ -164,6 +164,7 @@ export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, on
       fecha_registro: fecha(item.fecha_registro),
       entrenador_id: item.entrenador_id || '',
       activo: item.activo !== false,
+      ...(tipo === 'rm' ? { tipo_registro: tipoRmEditable(item.tipo_registro) } : {}),
     });
     setVista('formulario');
   };

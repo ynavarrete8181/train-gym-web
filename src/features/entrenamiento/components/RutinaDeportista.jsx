@@ -4,6 +4,7 @@ import { Alert, Box, Chip, CircularProgress, Link, Paper, Stack, Table, TableBod
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
+import { MODOS_TRANSFERENCIA, textoTransferencia } from '../utils/transferencias.js';
 import { mensajeDeError } from '../utils/mensajeDeError.js';
 import { DIAS, DIA_CORTO } from './ArmarRutina.jsx';
 
@@ -71,7 +72,7 @@ export function RutinaDeportista({ deportista, onVolver }) {
                 <TableCell>{discos(s.prescripcion_carga.discos_por_lado) || '—'}</TableCell>
               </TableRow>)}</TableBody>
             </Table></Box>
-            {e.transferencias.map((t) => <Typography key={t.id} variant="body2" sx={{ mt: 1 }}>Transferencia: {t.nombre}{t.series.length ? ` · ${t.series.length} × ${t.series[0].repeticiones || (t.series[0].tiempo_segundos ? `${t.series[0].tiempo_segundos} s` : `${numero(t.series[0].distancia_metros || 0)} m`)}` : ''}</Typography>)}
+            {e.transferencias.map((t) => <Typography key={t.id} variant="body2" sx={{ mt: 1 }}>{MODOS_TRANSFERENCIA[t.modo_aplicacion]}: <b>{textoTransferencia(t)}</b></Typography>)}
             {e.notas ? <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{e.notas}</Typography> : null}
           </Paper>)}
         </Stack> : null}
