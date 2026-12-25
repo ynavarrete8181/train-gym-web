@@ -10,10 +10,11 @@ import { DIAS, DIA_CORTO } from './ArmarRutina.jsx';
 
 const numero = (valor) => Number(valor).toLocaleString('es-EC', { maximumFractionDigits: 2 });
 const discos = (lista = []) => lista.map((d) => `${d.cantidad} × ${numero(d.peso)}`).join(' + ');
+const discosPorLado = ({ discos_por_lado: kg, discos_por_lado_lb: lb }) => (kg?.length ? [`${discos(kg)} kg`, lb?.length ? `${discos(lb)} lb` : null].filter(Boolean).join(' o ') : '—');
 
 /** Qué levantar en una serie; con % del RM y sin RM registrado, solo se conoce el porcentaje. */
 function carga(serie) {
-  const kg = serie.target_load != null ? `${numero(serie.target_load)} kg` : null;
+  const kg = serie.target_load != null ? `${numero(serie.target_load)} kg / ${numero(Math.round(serie.target_load * 2.2046226218))} lb` : null;
   if (serie.porcentaje_rm != null) return kg ? `${kg} (${numero(serie.porcentaje_rm)} % del RM)` : `${numero(serie.porcentaje_rm)} % del RM`;
   if (serie.tipo_carga === 'RPE') return serie.rpe != null ? `RPE ${numero(serie.rpe)}` : 'RPE';
   return kg || 'Libre';
@@ -37,7 +38,10 @@ export function RutinaDeportista({ deportista, onVolver }) {
   }, [deportista.id, filtro]);
 
   const plan = rutina?.plan;
-  const ir = (cambios) => setFiltro({ semana: rutina.semana, dia: rutina.dia, ...cambios });
+  // Su rutina y lo que hay en la pizarra de su sede: lo mismo que puede abrir en la app.
+  const opciones = rutina?.opciones || [];
+  const elegida = opciones.find((o) => o.id === filtro.plan_id) || opciones[0];
+  const ir = (cambios) => setFiltro({ ...(filtro.plan_id != null ? { plan_id: filtro.plan_id } : {}), semana: rutina.semana, dia: rutina.dia, ...cambios });
   const fila = (etiqueta, contenido) => <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
     <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', width: 64 }}>{etiqueta}</Typography>{contenido}
   </Stack>;
@@ -45,11 +49,13 @@ export function RutinaDeportista({ deportista, onVolver }) {
   return (
     <Box className="page-wrapper">
       <PageHeader titulo={`Rutina de ${deportista.nombre}`} icono={<ViewWeekOutlinedIcon />} acciones={<BotonVolver onClick={onVolver} />}
-        descripcion={plan ? `${plan.nombre}${plan.es_modelo ? ' · rutina modelo de su membresía' : ''}` : 'Lo que le toca entrenar.'} />
+        descripcion={plan ? `${plan.nombre}${plan.en_pizarra ? ' · publicada en la pizarra' : plan.es_modelo ? ' · rutina modelo de su membresía' : ''}` : 'Lo que le toca entrenar.'} />
       <Paper className="page-content-container" elevation={0}>
         {error ? <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert> : null}
         {cargando && !rutina ? <Box sx={{ py: 6, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Box> : null}
-        {rutina && !plan ? <Alert severity="info">Todavía no tiene una rutina activa. La arma quien planifica.</Alert> : null}
+        {opciones.length > 1 ? <Box sx={{ mb: 1.5 }}>{fila('RUTINA', opciones.map((o) => <Chip key={o.id} label={o.tipo === 'PROPIA' ? 'Su rutina' : o.nombre}
+          color={o.id === elegida.id ? 'primary' : 'default'} variant={o.id === elegida.id ? 'filled' : 'outlined'} onClick={() => setFiltro({ plan_id: o.id })} />))}</Box> : null}
+        {rutina && !plan ? <Alert severity="info">{elegida ? `Hoy entrena con la pizarra escrita para el día: «${elegida.nombre}».` : 'Todavía no tiene una rutina activa. La arma quien planifica.'}</Alert> : null}
         {plan ? <Stack spacing={1.5} sx={{ opacity: cargando ? 0.6 : 1 }}>
           {fila('SEMANA', Array.from({ length: rutina.total_semanas }, (_, i) => i + 1).map((s) => <Chip key={s} label={`Semana ${s}${s === rutina.semana_en_curso ? ' · actual' : ''}`}
             color={s === rutina.semana ? 'primary' : 'default'} variant={s === rutina.semana ? 'filled' : 'outlined'} onClick={() => ir({ semana: s })} />))}
@@ -66,10 +72,10 @@ export function RutinaDeportista({ deportista, onVolver }) {
               {e.video_url ? <Link href={e.video_url} target="_blank" rel="noopener noreferrer" variant="body2">Ver video</Link> : null}
             </Stack>
             <Box sx={{ overflowX: 'auto' }}><Table size="small">
-              <TableHead><TableRow><TableCell>Serie</TableCell><TableCell>Repeticiones</TableCell><TableCell>Carga</TableCell><TableCell>Discos por lado (kg)</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>Serie</TableCell><TableCell>Repeticiones</TableCell><TableCell>Carga</TableCell><TableCell>Discos por lado</TableCell></TableRow></TableHead>
               <TableBody>{e.series_planificadas.map((s) => <TableRow key={s.numero_serie}>
                 <TableCell>{s.numero_serie}</TableCell><TableCell>{s.reps || '—'}</TableCell><TableCell>{carga(s)}</TableCell>
-                <TableCell>{discos(s.prescripcion_carga.discos_por_lado) || '—'}</TableCell>
+                <TableCell>{discosPorLado(s.prescripcion_carga)}</TableCell>
               </TableRow>)}</TableBody>
             </Table></Box>
             {e.transferencias.map((t) => <Typography key={t.id} variant="body2" sx={{ mt: 1 }}>{MODOS_TRANSFERENCIA[t.modo_aplicacion]}: <b>{textoTransferencia(t)}</b></Typography>)}

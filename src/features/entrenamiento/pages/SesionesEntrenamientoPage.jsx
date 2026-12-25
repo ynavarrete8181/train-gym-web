@@ -16,6 +16,7 @@ import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { DialogPizarraGeneral } from '../components/DialogPizarraGeneral.jsx';
+import { PublicarPizarraModal } from '../components/PublicarPizarraModal.jsx';
 import { MODOS_TRANSFERENCIA, textoTransferencia } from '../utils/transferencias.js';
 import { abrirPizarraTv } from '../services/pizarraTv.js';
 
@@ -27,6 +28,7 @@ const numero = (valor) => Number(valor || 0).toLocaleString('es-EC', { maximumFr
 // Día de hoy (hora de Ecuador) en el formato de las rutinas: LUNES, MARTES…
 const diaHoy = () => ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'][new Date(`${hoyEcuador()}T12:00:00`).getDay()];
 const etiquetaSemana = (semana) => `Mes ${Math.ceil(semana / 4)} · Semana ${((semana - 1) % 4) + 1}`;
+const SEDES = [{ id: 1, nombre: 'Revive Home' }, { id: 2, nombre: 'Revive Xpadel' }];
 const generos = { FEMENINO: 'Mujeres', MASCULINO: 'Hombres' };
 const etiquetaModelo = (m) => `${m.membresia_plan_nombre} · ${generos[m.genero] || 'Mujeres y hombres'} · ${m.nombre}${m.estado !== 'ACTIVO' ? ` (${String(m.estado).toLowerCase()})` : ''}`;
 // Prescripción de una serie; en una rutina modelo el % del RM no se pasa a kilos (cada persona tiene su RM).
@@ -51,6 +53,8 @@ export function SesionesEntrenamientoPage() {
   const [modoPizarra, setModoPizarra] = useState('GENERAL');
   const [selectorGeneral, setSelectorGeneral] = useState({ sede_id: 1, fecha: hoyEcuador() });
   const [pizarraGeneral, setPizarraGeneral] = useState(null);
+  const [publicada, setPublicada] = useState({ rutinas: [], puede_publicar: false });
+  const [publicando, setPublicando] = useState(false);
   const [editandoPizarra, setEditandoPizarra] = useState(false);
   const [modelos, setModelos] = useState([]);
   const [selectorModelo, setSelectorModelo] = useState({ plan_id: '', semana: 1, dia: diaHoy() });
@@ -113,7 +117,7 @@ export function SesionesEntrenamientoPage() {
     if (s.plan_id) abrirPizarraTv({ modo: 'plan', plan_id: s.plan_id, semana: vigente ? null : s.semana, dia: s.dia === diaHoy() ? 'HOY' : s.dia });
   };
   const descripciones = {
-    GENERAL: 'Rutina común para pases diarios y acceso general.',
+    GENERAL: 'Lo que se ve en la TV y en la app de quienes entrenan hoy en la sede.',
     MODELO: 'Rutina modelo de una membresía, para mostrarla en la pantalla del gimnasio.',
     PERSONAL: 'Planes personalizados con series, %RM, kg/lb y transferencias.',
   };
@@ -134,8 +138,12 @@ export function SesionesEntrenamientoPage() {
   const cargarPizarraGeneral = async (valor = selectorGeneral) => {
     setCargandoPizarra(true);
     try {
-      const respuesta = await entrenamientoServicio.obtenerPizarraGeneral(valor);
+      const [respuesta, rutinas] = await Promise.all([
+        entrenamientoServicio.obtenerPizarraGeneral(valor),
+        entrenamientoServicio.obtenerPizarraPublicada({ sede_id: valor.sede_id }),
+      ]);
       setPizarraGeneral(respuesta.datos || null);
+      setPublicada(rutinas.datos || { rutinas: [], puede_publicar: false });
     } catch (e) {
       setError(e.response?.data?.mensaje || 'No se pudo cargar la pizarra general.');
     } finally {
@@ -162,6 +170,9 @@ export function SesionesEntrenamientoPage() {
       {editandoPizarra ? <DialogPizarraGeneral sede={selectorGeneral.sede_id} fecha={selectorGeneral.fecha} actual={pizarraGeneral}
         onCerrar={() => setEditandoPizarra(false)}
         onGuardada={() => { setEditandoPizarra(false); cargarPizarraGeneral(); }} /> : null}
+      {publicando ? <PublicarPizarraModal sede={SEDES.find((s) => s.id === selectorGeneral.sede_id)} publicadas={publicada.rutinas}
+        onCerrar={() => setPublicando(false)}
+        onPublicada={() => { setPublicando(false); cargarPizarraGeneral(); }} /> : null}
       <Paper ref={pizarraRef} elevation={0} sx={{ p: 2.5, mb: 2, borderRadius: 3, bgcolor: '#0f172a', color: 'white' }}>
         <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: { lg: 'center' }, justifyContent: 'space-between' }}>
           <Box><Typography variant="h5" fontWeight="900">Pizarra de entrenamiento</Typography><Typography variant="body2" sx={{ color: 'rgba(255,255,255,.7)' }}>{descripciones[modoPizarra]}</Typography><Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.2, flexWrap: 'wrap' }}><Button size="small" variant={modoPizarra === 'GENERAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('GENERAL')}>Pizarra general</Button><Button size="small" variant={modoPizarra === 'MODELO' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('MODELO')}>Rutinas modelo</Button><Button size="small" variant={modoPizarra === 'PERSONAL' ? 'contained' : 'outlined'} color="warning" onClick={() => setModoPizarra('PERSONAL')}>Planes personalizados</Button></Stack></Box>
@@ -177,7 +188,7 @@ export function SesionesEntrenamientoPage() {
                 {dias.map((dia) => <MenuItem key={dia} value={dia}>{dia}</MenuItem>)}
               </TextField>
             </> : modoPizarra === 'GENERAL' ? <>
-              <TextField select size="small" label="Sede" value={selectorGeneral.sede_id} onChange={(e) => setSelectorGeneral({ ...selectorGeneral, sede_id: Number(e.target.value) })} sx={{ minWidth: 190, bgcolor: 'white', borderRadius: 1 }}><MenuItem value={1}>Revive Home</MenuItem><MenuItem value={2}>Revive Xpadel</MenuItem></TextField>
+              <TextField select size="small" label="Sede" value={selectorGeneral.sede_id} onChange={(e) => setSelectorGeneral({ ...selectorGeneral, sede_id: Number(e.target.value) })} sx={{ minWidth: 190, bgcolor: 'white', borderRadius: 1 }}>{SEDES.map((s) => <MenuItem key={s.id} value={s.id}>{s.nombre}</MenuItem>)}</TextField>
               <TextField size="small" type="date" label="Fecha" value={selectorGeneral.fecha} onChange={(e) => setSelectorGeneral({ ...selectorGeneral, fecha: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ minWidth: 155, bgcolor: 'white', borderRadius: 1 }} />
             </> : <>
             <TextField select size="small" label="Plan / deportista" value={selector.plan_id} onChange={(e) => setSelector({ ...selector, plan_id: e.target.value })} sx={{ minWidth: 260, bgcolor: 'white', borderRadius: 1 }}>
@@ -190,7 +201,8 @@ export function SesionesEntrenamientoPage() {
               {dias.map((dia) => <MenuItem key={dia} value={dia}>{dia}</MenuItem>)}
             </TextField>
             </>}
-            {modoPizarra === 'GENERAL' ? <Button variant="contained" color="warning" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar pizarra' : 'Publicar pizarra'}</Button> : null}
+            {modoPizarra === 'GENERAL' && publicada.puede_publicar ? <Button variant="contained" color="warning" onClick={() => setPublicando(true)} startIcon={<SportsGymnasticsOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Elegir rutinas</Button> : null}
+            {modoPizarra === 'GENERAL' ? <Button variant="outlined" color="inherit" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar la del día' : 'Escribir la del día'}</Button> : null}
             <Button variant="outlined" color="inherit" onClick={recargar} startIcon={<RefreshOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Actualizar</Button>
             <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button>
             <Button variant="contained" color="warning" onClick={abrirTv} startIcon={<TvOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Abrir en TV</Button>
@@ -198,6 +210,11 @@ export function SesionesEntrenamientoPage() {
         </Stack>
         {modoPizarra === 'PERSONAL' && pizarra?.plan ? <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}><Chip label={pizarra.plan.deportista_nombre} color="warning" /><Chip label={pizarra.plan.nombre} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selector.dia} · Semana ${selector.semana}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack> : null}
         {modoPizarra === 'MODELO' && pizarraModelo?.plan ? <Box sx={{ mt: 2 }}><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}><Chip label={pizarraModelo.plan.membresia_plan_nombre} color="warning" /><Chip label={generos[pizarraModelo.plan.genero] || 'Mujeres y hombres'} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selectorModelo.dia} · ${etiquetaSemana(selectorModelo.semana)}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack>{pizarraModelo.plan.objetivo ? <Typography variant="body2" sx={{ mt: 1, color: 'rgba(255,255,255,.75)' }}>{pizarraModelo.plan.objetivo}</Typography> : null}</Box> : null}
+        {modoPizarra === 'GENERAL' && publicada.rutinas.length ? <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Typography variant="body2" fontWeight={800}>En la pizarra:</Typography>
+          {publicada.rutinas.map((r) => <Chip key={r.id} color="warning" label={`${r.nombre} · ${generos[r.genero] || 'Mujeres y hombres'} · semana ${r.semana_en_curso}`}
+            onClick={() => { setSelectorModelo({ plan_id: r.id, semana: r.semana_en_curso, dia: diaHoy() }); setModoPizarra('MODELO'); }} />)}
+        </Stack> : null}
         {modoPizarra === 'GENERAL' && pizarraGeneral?.pizarra ? <Box sx={{ mt: 2 }}><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}><Chip label={pizarraGeneral.pizarra.sede_nombre} color="warning" /><Chip label={pizarraGeneral.pizarra.nombre} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${(pizarraGeneral.asistentes || []).length} asistentes habilitados`} color="success" /></Stack><Typography variant="body2" sx={{ mt: 1, color: 'rgba(255,255,255,.75)' }}>{pizarraGeneral.pizarra.objetivo}</Typography>{(pizarraGeneral.asistentes || []).length ? <Stack direction="row" spacing={.7} useFlexGap sx={{ flexWrap: 'wrap', mt: 1.2 }}>{pizarraGeneral.asistentes.map((a) => <Chip key={a.membresia_id} size="small" label={`${a.name} · ${a.membresia}${a.ingreso_at ? ' · ingresó' : ''}`} sx={{ bgcolor: a.ingreso_at ? '#dcfce7' : '#fff7ed', color: '#0f172a' }} />)}</Stack> : null}</Box> : null}
         <Box sx={{ mt: 2, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(2,minmax(0,1fr))', xl: 'repeat(3,minmax(0,1fr))' } }}>
           {modoPizarra === 'GENERAL' ? (pizarraGeneral?.ejercicios || []).map((ejercicio) => <Paper key={ejercicio.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}><Typography fontWeight="900" color="#0f172a">{ejercicio.orden}. {ejercicio.ejercicio_nombre}</Typography><Typography variant="caption" color="text.secondary">{ejercicio.bloque} · {ejercicio.grupo_muscular} · {ejercicio.equipamiento}</Typography><Stack direction="row" spacing={.8} useFlexGap sx={{ flexWrap: 'wrap', mt: 1.5 }}><Chip size="small" label={`${ejercicio.series} series`} /><Chip size="small" label={ejercicio.repeticiones ? `${ejercicio.repeticiones} reps` : `${ejercicio.tiempo_segundos}s`} color="warning" />{ejercicio.descanso_segundos ? <Chip size="small" label={`Descanso ${ejercicio.descanso_segundos}s`} /> : null}</Stack><Typography variant="body2" sx={{ mt: 1.3, color: '#475569' }}>{ejercicio.indicaciones}</Typography></Paper>) : (vistaPlan?.rutinas || []).map((rutina) => <Paper key={rutina.id} elevation={0} sx={{ p: 2, borderRadius: 2.5, bgcolor: '#f8fafc' }}>
@@ -209,7 +226,7 @@ export function SesionesEntrenamientoPage() {
         {!cargandoPizarra && modoPizarra === 'MODELO' && !modelos.length ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>Todavía no hay rutinas modelo. Créalas en Entrenamiento → Rutinas.</Typography> : null}
         {!cargandoPizarra && modoPizarra === 'MODELO' && pizarraModelo && !(pizarraModelo.rutinas || []).length ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>Esta rutina no tiene ejercicios para ese día y semana.</Typography> : null}
         {!cargandoPizarra && modoPizarra === 'PERSONAL' && pizarra && !(pizarra.rutinas || []).length ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>No hay ejercicios configurados para esta semana y día.</Typography> : null}
-        {!cargandoPizarra && modoPizarra === 'GENERAL' && !pizarraGeneral?.pizarra ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>No existe una pizarra general configurada para esta sede y fecha.</Typography> : null}
+        {!cargandoPizarra && modoPizarra === 'GENERAL' && !pizarraGeneral?.pizarra && !publicada.rutinas.length ? <Typography sx={{ mt: 2, color: 'rgba(255,255,255,.7)' }}>No hay nada en la pizarra de esta sede. Quien planifica elige las rutinas, o se escribe una solo para este día.</Typography> : null}
         {cargandoPizarra ? <Typography sx={{ mt: 2 }}>Actualizando pizarra…</Typography> : null}
       </Paper>
       <Paper className="page-content-container" elevation={0}>
