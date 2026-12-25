@@ -120,6 +120,10 @@ export const entrenamientoServicio = {
     const { data } = await api.post(`/base/entrenamiento/planes/${planId}/rutina/copiar`, payload);
     return data;
   },
+  duplicarPlan: async (planId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/planes/${planId}/duplicar`, payload);
+    return data;
+  },
   obtenerModelos: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/rutinas-modelo', { params });
     return data;

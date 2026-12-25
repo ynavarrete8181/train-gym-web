@@ -64,7 +64,7 @@ const vistaDelDia = ({ pizarra, ejercicios }, fecha) => ({
 });
 
 const vistaDelPlan = ({ plan, semana, dia, rutinas }) => ({
-  titulo: plan.es_modelo ? `${plan.membresia_plan_nombre} · ${GENEROS[plan.genero] || 'Mujeres y hombres'}` : (plan.deportista_nombre || plan.nombre),
+  titulo: `${plan.membresia_plan_nombre || plan.nombre} · ${GENEROS[plan.genero] || 'Mujeres y hombres'}`,
   subtitulo: `${DIA_LARGO[dia]} · Mes ${Math.ceil(semana / 4)} · Semana ${((semana - 1) % 4) + 1}`, objetivo: plan.objetivo,
   tarjetas: (rutinas || []).map((r) => ({
     id: r.id, orden: r.orden, nombre: r.ejercicio_nombre, detalle: [r.bloque, r.grupo_muscular].filter(Boolean).join(' · '),
@@ -104,6 +104,7 @@ export function PizarraTvPage() {
           if (!parametros.planId) throw new Error('Falta indicar la rutina.');
           const dia = parametros.dia === 'HOY' ? diaDeHoy() : parametros.dia;
           const r = await entrenamientoServicio.obtenerPizarra({ plan_id: parametros.planId, semana: parametros.semana, dia });
+          if (!r.datos.plan.es_modelo) throw new Error('Es un plan personal: solo lo ve su dueño en la app.');
           if (vigente) setDatos([vistaDelPlan(r.datos)]);
         }
         if (vigente) setError('');

@@ -209,11 +209,11 @@ export function ArmarRutina({ planId, onVolver }) {
               onClick={() => setCopia({ modo: 'dia', desde: semana, hasta: semana, dias: [] })}>Copiar día a…</Button>
             <Button variant="outlined" size="small" startIcon={<ContentCopyOutlinedIcon />} disabled={!conteo[`s${semana}`] || cambiado}
               onClick={() => setCopia({ modo: 'semana', desde: semana + 1, hasta: Math.min(52, semana + 3), incremento: '' })}>Copiar semana a…</Button>
-            {/* La TV muestra lo guardado: con cambios pendientes primero hay que guardar. */}
-            <Tooltip title={cambiado ? 'Guarda el día para verlo en la pizarra' : 'Abre este día en la vista TV, en otra ventana'}>
+            {/* Solo las rutinas modelo: un plan personal no se muestra en la TV. La TV muestra lo guardado: con cambios pendientes primero hay que guardar. */}
+            {plan?.es_modelo ? <Tooltip title={cambiado ? 'Guarda el día para verlo en la pizarra' : 'Abre este día en la vista TV, en otra ventana'}>
               <span><Button variant="contained" color="warning" size="small" startIcon={<TvOutlinedIcon />} disabled={cambiado || !delDia.length}
                 onClick={() => abrirPizarraTv({ modo: 'plan', plan_id: planId, semana, dia })}>Abrir pizarra</Button></span>
-            </Tooltip>
+            </Tooltip> : null}
           </Stack>
         </Stack>
 

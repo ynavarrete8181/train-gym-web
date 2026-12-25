@@ -2,21 +2,11 @@ import { useState } from 'react';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import { Alert, MenuItem, TextField } from '@mui/material';
 import { ModalConfirmacion } from '../../../components/common/ModalConfirmacion.jsx';
-import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { mensajeDeError } from '../utils/mensajeDeError.js';
+import { proximoLunes, sumarDias } from '../utils/semanas.js';
 
 const VACIA = 'VACIA';
-const sumarDias = (fecha, dias) => {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-};
-/** Lunes de esta semana si es hoy; si no, el siguiente: las semanas de la rutina van de lunes a domingo. */
-const proximoLunes = () => {
-  const hoy = hoyEcuador();
-  return sumarDias(hoy, (8 - new Date(`${hoy}T12:00:00Z`).getUTCDay()) % 7);
-};
 
 /** Aparta al deportista del plan general por unas fechas (4 semanas si no se cambian). */
 export function PretemporadaModal({ deportista, modelos, sistemas, onCerrar, onCreada }) {

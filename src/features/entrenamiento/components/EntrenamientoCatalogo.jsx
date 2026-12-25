@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
@@ -22,6 +23,7 @@ import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS, tipoRmEditable } from '../utils/rm.js';
 import { ArmarRutina } from './ArmarRutina.jsx';
+import { DuplicarPlanModal } from './DuplicarPlanModal.jsx';
 
 const diasSemana = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
 const estadosPlan = ['BORRADOR', 'ACTIVO', 'PAUSADO', 'FINALIZADO'];
@@ -101,6 +103,7 @@ export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, on
   const [formData, setFormData] = useState(config.inicial);
   const [videoArchivo, setVideoArchivo] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [duplicar, setDuplicar] = useState(null);
   const [rutinaPlanId, setRutinaPlanId] = useState(null);
   const [filtros, setFiltros] = useState({ busqueda: '', page: 1, per_page: 5 });
   const [filtrosColumna, setFiltrosColumna] = useState({});
@@ -209,6 +212,13 @@ export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, on
     } finally { setGuardando(false); }
   };
 
+  const alDuplicar = (copia) => {
+    setDuplicar(null);
+    showNotificacion(copia.es_modelo ? `«${copia.nombre}» creada en Rutinas. Ya puedes elegirla para la pizarra.` : `«${copia.nombre}» quedó en el plan de ${copia.cliente_nombre}.`, 'success');
+    cargar();
+    onGuardado?.();
+  };
+
   const columnas = useMemo(() => columnasPorTipo(tipo, meta, filtrosColumna, aplicarFiltroColumna).filter((columna) => !cliente || columna.key !== 'cliente'), [tipo, meta, filtrosColumna]);
 
   if (rutinaPlanId) {
@@ -249,6 +259,7 @@ export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, on
           meta={meta}
           cargando={cargando}
           onEditar={handleEditar}
+          onDuplicar={tipo === 'planes' ? setDuplicar : null}
           onArmar={tipo === 'planes' ? (item) => (onArmar ? onArmar(item.id) : setRutinaPlanId(item.id)) : null}
           onPageChange={(page) => {
             const nuevos = { ...filtros, page };
@@ -262,6 +273,7 @@ export function EntrenamientoCatalogo({ tipo, cliente = null, onArmar = null, on
           }}
         />
       </Paper>
+      {duplicar ? <DuplicarPlanModal origen={duplicar} catalogos={catalogos} clienteFijo={cliente} onCerrar={() => setDuplicar(null)} onDuplicada={alDuplicar} /> : null}
       <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
     </Box>
   );
@@ -398,7 +410,7 @@ function VistaPreviaEjercicioVideo({ archivo, videoUrl, recursoUrl }) {
   return <Box component="video" controls preload="metadata" src={src} sx={estilo} />;
 }
 
-function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onArmar, onPageChange, onRowsPerPageChange }) {
+function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onDuplicar, onArmar, onPageChange, onRowsPerPageChange }) {
   return (
     <TablaGestion total={meta.total || 0} filtrados={meta.total || 0} page={meta.pagina_actual || 1} rowsPerPage={meta.por_pagina || 5} onPageChange={onPageChange} onRowsPerPageChange={onRowsPerPageChange} cargando={cargando}>
       <TableHead>
@@ -415,6 +427,11 @@ function TablaEntrenamiento({ items, columnas, meta, cargando, onEditar, onArmar
               {onArmar ? <Tooltip title="Armar rutina">
                 <IconButton sx={{ ...dbanuStyles.actionEdit, mr: 0.75 }} onClick={() => onArmar(item)}>
                   <ViewWeekOutlinedIcon sx={{ fontSize: 17 }} />
+                </IconButton>
+              </Tooltip> : null}
+              {onDuplicar ? <Tooltip title="Duplicar">
+                <IconButton sx={{ ...dbanuStyles.actionEdit, mr: 0.75 }} onClick={() => onDuplicar(item)}>
+                  <ContentCopyOutlinedIcon sx={{ fontSize: 17 }} />
                 </IconButton>
               </Tooltip> : null}
               <Tooltip title="Editar">
@@ -452,7 +469,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
 
   if (tipo === 'planes') {
     return [
-      { key: 'nombre', header: <TableCell key="nombre">Plan</TableCell>, render: (item) => <Box><Typography variant="body2" fontWeight="600">{item.nombre}</Typography>{item.modelo_origen_id ? <Typography variant="caption" color="text.secondary">Desde una rutina modelo</Typography> : null}</Box> },
+      { key: 'nombre', header: <TableCell key="nombre">Plan</TableCell>, render: (item) => <Box><Typography variant="body2" fontWeight="600">{item.nombre}</Typography>{item.es_pretemporada || item.modelo_origen_id ? <Typography variant="caption" color="text.secondary">{item.es_pretemporada ? 'Pretemporada' : 'Copia de otra rutina'}</Typography> : null}</Box> },
       { key: 'cliente', header: filtro('cliente', 'Cliente', opciones(meta.opciones_filtro?.cliente)), render: (item) => <Box><Typography variant="body2">{item.cliente_nombre}</Typography><Typography variant="caption" color="text.secondary">{item.codigo_deportista}</Typography></Box> },
       { key: 'entrenador', header: filtro('entrenador', 'Entrenador', opciones(meta.opciones_filtro?.entrenador)), render: (item) => item.entrenador_nombre || 'Sin asignar' },
       { key: 'sistema', header: filtro('sistema', 'Sistema', opciones([...(meta.catalogos?.sistemas || []), 'Sin sistema'])), render: (item) => item.sistema || 'Sin sistema' },

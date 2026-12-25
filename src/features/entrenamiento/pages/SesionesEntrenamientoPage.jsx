@@ -30,7 +30,7 @@ const diaHoy = () => ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIER
 const etiquetaSemana = (semana) => `Mes ${Math.ceil(semana / 4)} · Semana ${((semana - 1) % 4) + 1}`;
 const SEDES = [{ id: 1, nombre: 'Revive Home' }, { id: 2, nombre: 'Revive Xpadel' }];
 const generos = { FEMENINO: 'Mujeres', MASCULINO: 'Hombres' };
-const etiquetaModelo = (m) => `${m.membresia_plan_nombre} · ${generos[m.genero] || 'Mujeres y hombres'} · ${m.nombre}${m.estado !== 'ACTIVO' ? ` (${String(m.estado).toLowerCase()})` : ''}`;
+const etiquetaModelo = (m) => `${m.membresia_plan_nombre || 'Pizarra'} · ${generos[m.genero] || 'Mujeres y hombres'} · ${m.nombre}${m.estado !== 'ACTIVO' ? ` (${String(m.estado).toLowerCase()})` : ''}`;
 // Prescripción de una serie; en una rutina modelo el % del RM no se pasa a kilos (cada persona tiene su RM).
 const textoSerie = (serie) => {
   if (serie.porcentaje_rm != null) return `${numero(serie.porcentaje_rm)}% RM`;
@@ -111,7 +111,7 @@ export function SesionesEntrenamientoPage() {
       abrirPizarraTv({ modo: 'general', sede_id: selectorGeneral.sede_id, fecha: selectorGeneral.fecha === hoyEcuador() ? 'HOY' : selectorGeneral.fecha });
       return;
     }
-    const s = modoPizarra === 'MODELO' ? selectorModelo : selector;
+    const s = selectorModelo;
     const vigente = vistaPlan?.plan?.semana_en_curso === s.semana && s.dia === diaHoy();
     // Con lo de hoy en pantalla, la TV avanza sola de día y de semana.
     if (s.plan_id) abrirPizarraTv({ modo: 'plan', plan_id: s.plan_id, semana: vigente ? null : s.semana, dia: s.dia === diaHoy() ? 'HOY' : s.dia });
@@ -119,7 +119,7 @@ export function SesionesEntrenamientoPage() {
   const descripciones = {
     GENERAL: 'Lo que se ve en la TV y en la app de quienes entrenan hoy en la sede.',
     MODELO: 'Rutina modelo de una membresía, para mostrarla en la pantalla del gimnasio.',
-    PERSONAL: 'Planes personalizados con series, %RM, kg/lb y transferencias.',
+    PERSONAL: 'Solo para el entrenador: no salen en la TV. En la app los ve únicamente su dueño.',
   };
 
   const cargarPizarra = async (valor = selector) => {
@@ -204,12 +204,12 @@ export function SesionesEntrenamientoPage() {
             {modoPizarra === 'GENERAL' && publicada.puede_publicar ? <Button variant="contained" color="warning" onClick={() => setPublicando(true)} startIcon={<SportsGymnasticsOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Elegir rutinas</Button> : null}
             {modoPizarra === 'GENERAL' ? <Button variant="outlined" color="inherit" onClick={() => setEditandoPizarra(true)} startIcon={<EditCalendarOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>{pizarraGeneral?.pizarra ? 'Editar la del día' : 'Escribir la del día'}</Button> : null}
             <Button variant="outlined" color="inherit" onClick={recargar} startIcon={<RefreshOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Actualizar</Button>
-            <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button>
-            <Button variant="contained" color="warning" onClick={abrirTv} startIcon={<TvOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Abrir en TV</Button>
+            {modoPizarra !== 'PERSONAL' ? <Button variant="outlined" color="inherit" onClick={() => pizarraRef.current?.requestFullscreen?.()} startIcon={<FullscreenOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Pantalla</Button> : null}
+            {modoPizarra !== 'PERSONAL' ? <Button variant="contained" color="warning" onClick={abrirTv} startIcon={<TvOutlinedIcon />} sx={{ flexShrink: 0, whiteSpace: 'nowrap', width: 'auto' }}>Abrir en TV</Button> : null}
           </Stack>
         </Stack>
         {modoPizarra === 'PERSONAL' && pizarra?.plan ? <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}><Chip label={pizarra.plan.deportista_nombre} color="warning" /><Chip label={pizarra.plan.nombre} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selector.dia} · Semana ${selector.semana}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack> : null}
-        {modoPizarra === 'MODELO' && pizarraModelo?.plan ? <Box sx={{ mt: 2 }}><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}><Chip label={pizarraModelo.plan.membresia_plan_nombre} color="warning" /><Chip label={generos[pizarraModelo.plan.genero] || 'Mujeres y hombres'} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selectorModelo.dia} · ${etiquetaSemana(selectorModelo.semana)}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack>{pizarraModelo.plan.objetivo ? <Typography variant="body2" sx={{ mt: 1, color: 'rgba(255,255,255,.75)' }}>{pizarraModelo.plan.objetivo}</Typography> : null}</Box> : null}
+        {modoPizarra === 'MODELO' && pizarraModelo?.plan ? <Box sx={{ mt: 2 }}><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}><Chip label={pizarraModelo.plan.membresia_plan_nombre || pizarraModelo.plan.nombre} color="warning" /><Chip label={generos[pizarraModelo.plan.genero] || 'Mujeres y hombres'} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /><Chip label={`${selectorModelo.dia} · ${etiquetaSemana(selectorModelo.semana)}`} sx={{ bgcolor: 'rgba(255,255,255,.12)', color: 'white' }} /></Stack>{pizarraModelo.plan.objetivo ? <Typography variant="body2" sx={{ mt: 1, color: 'rgba(255,255,255,.75)' }}>{pizarraModelo.plan.objetivo}</Typography> : null}</Box> : null}
         {modoPizarra === 'GENERAL' && publicada.rutinas.length ? <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 2, flexWrap: 'wrap', alignItems: 'center' }}>
           <Typography variant="body2" fontWeight={800}>En la pizarra:</Typography>
           {publicada.rutinas.map((r) => <Chip key={r.id} color="warning" label={`${r.nombre} · ${generos[r.genero] || 'Mujeres y hombres'} · semana ${r.semana_en_curso}`}
