@@ -132,6 +132,14 @@ export const entrenamientoServicio = {
     const { data } = await api.get('/base/entrenamiento/registros-rm/ultimos', { params: { cliente_id: clienteId } });
     return data;
   },
+  obtenerEvolucionRm: async (deportistaId) => {
+    const { data } = await api.get(`/base/entrenamiento/deportistas/${deportistaId}/rm`);
+    return data;
+  },
+  guardarMarcasRm: async (deportistaId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/deportistas/${deportistaId}/rm`, payload);
+    return data;
+  },
   crearRegistroRm: async (payload) => {
     const { data } = await api.post('/base/entrenamiento/registros-rm', payload);
     return data;

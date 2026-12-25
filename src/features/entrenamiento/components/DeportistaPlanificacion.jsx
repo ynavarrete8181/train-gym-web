@@ -13,10 +13,11 @@ import { FichaInicialDeportista } from '../../gimnasio/components/FichaInicialDe
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { mensajeDeError } from '../utils/mensajeDeError.js';
 import { EntrenamientoCatalogo } from './EntrenamientoCatalogo.jsx';
+import { ProgresoRm } from './ProgresoRm.jsx';
 
 const PESTANAS = [
   { value: 'planes', label: 'Plan y rutina' },
-  { value: 'rm', label: 'Registros RM' },
+  { value: 'rm', label: 'RM y progreso' },
   { value: 'ficha', label: 'Ficha inicial' },
 ];
 
@@ -61,7 +62,7 @@ export function DeportistaPlanificacion({ deportista, onArmar, onCambio, onVolve
         <PestanasEstandar value={pestana} onChange={(_, valor) => setPestana(valor)} opciones={PESTANAS} sx={{ mb: 2 }} />
         {pestana === 'planes' ? <EntrenamientoCatalogo key="planes" tipo="planes" cliente={deportista} onArmar={onArmar} onGuardado={onCambio}
           accionesExtra={<Button startIcon={<ContentCopyOutlinedIcon />} onClick={abrirModelos} sx={dbanuStyles.addButtonRevive}>Usar rutina modelo</Button>} /> : null}
-        {pestana === 'rm' ? <EntrenamientoCatalogo key="rm" tipo="rm" cliente={deportista} /> : null}
+        {pestana === 'rm' ? <ProgresoRm deportista={deportista} onNotificacion={(mensaje, tipo) => setAviso({ mensaje, tipo })} /> : null}
         {pestana === 'ficha' ? <FichaInicialDeportista deportistaId={deportista.id} onNotificacion={(mensaje, tipo) => setAviso({ mensaje, tipo })} /> : null}
       </Paper>
 

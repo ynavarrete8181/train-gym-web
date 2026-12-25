@@ -20,11 +20,11 @@ import { formStyles } from '../../../styles/formStyles.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
+import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS } from '../utils/rm.js';
 import { ArmarRutina } from './ArmarRutina.jsx';
 
 const diasSemana = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
 const estadosPlan = ['BORRADOR', 'ACTIVO', 'PAUSADO', 'FINALIZADO'];
-const tiposRm = ['DIRECTO', 'ESTIMADO'];
 const tiposCarga = ['LIBRE', 'KG', 'PORCENTAJE_RM', 'RPE'];
 // Etiquetas legibles (la API guarda el código).
 const etiquetasCarga = { LIBRE: 'Libre', KG: 'Peso fijo (kg)', PORCENTAJE_RM: '% del RM', RPE: 'RPE (esfuerzo 1-10)' };
@@ -37,15 +37,7 @@ const textoCarga = (item) => {
   if (item.tipo_carga === 'RPE') return `RPE ${valor}`;
   return String(valor);
 };
-const etiquetasRm = { DIRECTO: 'Directo (1 repetición)', ESTIMADO: 'Estimado (2 a 10 repeticiones)' };
-// Misma fórmula que el backend (Epley); el RM se calcula al guardar.
-const rmCalculado = (data) => {
-  const peso = Number(data.peso);
-  if (!peso) return '';
-  if (data.tipo_registro === 'DIRECTO') return peso.toFixed(2);
-  const reps = Number(data.repeticiones);
-  return reps ? (peso * (1 + reps / 30)).toFixed(2) : '';
-};
+const rmCalculado = (data) => calcularRm(data)?.toFixed(2) || '';
 const hoy = () => hoyEcuador();
 const fecha = (valor) => valor ? String(valor).slice(0, 10) : '';
 const opciones = (valores = []) => valores.map((valor) => ({ value: String(valor), label: String(valor) }));
@@ -378,12 +370,13 @@ function Formulario({ tipo, formData, catalogos, clienteFijo, onChange, videoArc
         {ejerciciosRm.map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}
       </TextField>
       <TextField select label="Tipo registro" name="tipo_registro" value={formData.tipo_registro || 'ESTIMADO'} onChange={onChange} required size="small">
-        {tiposRm.map((item) => <MenuItem key={item} value={item}>{etiquetasRm[item]}</MenuItem>)}
+        {Object.entries(TIPOS_RM).map(([valor, etiqueta]) => <MenuItem key={valor} value={valor}>{etiqueta}</MenuItem>)}
       </TextField>
       <TextField label="Peso" name="peso" type="number" value={formData.peso || ''} onChange={onChange} required size="small" />
-      <TextField label="Repeticiones" name="repeticiones" type="number" value={formData.repeticiones || ''} onChange={onChange} size="small" />
+      <TextField label="Repeticiones" name="repeticiones" type="number" value={formData.tipo_registro === 'ESTIMADO' ? formData.repeticiones || '' : ''} onChange={onChange} size="small"
+        disabled={formData.tipo_registro !== 'ESTIMADO'} required={formData.tipo_registro === 'ESTIMADO'} slotProps={{ htmlInput: { min: 1, max: 10 } }} />
       <TextField label="RM calculado (kg)" value={rmCalculado(formData)} size="small" disabled
-        helperText={formData.tipo_registro === 'DIRECTO' ? 'Es el peso levantado' : 'Peso × (1 + repeticiones / 30)'} />
+        helperText={AYUDA_RM[formData.tipo_registro]} />
       <TextField label="Fecha registro" name="fecha_registro" type="date" value={formData.fecha_registro || hoy()} onChange={onChange} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
       <TextField label="Observaciones" name="observaciones" value={formData.observaciones || ''} onChange={onChange} size="small" multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
     </Box>
@@ -482,7 +475,7 @@ function columnasPorTipo(tipo, meta, filtros, onFiltro) {
     { key: 'cliente', header: filtro('cliente', 'Cliente', opciones(meta.opciones_filtro?.cliente)), render: (item) => <Box><Typography variant="body2" fontWeight="600">{item.cliente_nombre}</Typography><Typography variant="caption" color="text.secondary">{item.codigo_deportista}</Typography></Box> },
     { key: 'ejercicio', header: filtro('ejercicio', 'Ejercicio', opciones(meta.opciones_filtro?.ejercicio)), render: (item) => item.ejercicio_nombre },
     { key: 'fecha', header: <TableCell key="fecha">Fecha</TableCell>, render: (item) => fecha(item.fecha_registro) },
-    { key: 'tipo', header: filtro('tipo', 'Tipo', opciones(tiposRm)), render: (item) => item.tipo_registro },
+    { key: 'tipo', header: filtro('tipo', 'Tipo', Object.entries(TIPOS_RM_CORTOS).map(([value, label]) => ({ value, label }))), render: (item) => TIPOS_RM_CORTOS[item.tipo_registro] || item.tipo_registro },
     { key: 'marca', header: <TableCell key="marca">Marca / RM</TableCell>, render: (item) => `${item.peso} kg / ${item.rm_estimado} kg` },
   ];
 }
@@ -504,5 +497,5 @@ function normalizar(tipo, data) {
   }
 
   if (!data.cliente_id || !data.ejercicio_id || !data.tipo_registro || !data.peso || !data.fecha_registro) return null;
-  return { cliente_id: Number(data.cliente_id), ejercicio_id: Number(data.ejercicio_id), tipo_registro: data.tipo_registro, peso: Number(data.peso), repeticiones: data.repeticiones ? Number(data.repeticiones) : null, rm_estimado: rmCalculado(data) ? Number(rmCalculado(data)) : null, fecha_registro: data.fecha_registro, observaciones: data.observaciones || null };
+  return { cliente_id: Number(data.cliente_id), ejercicio_id: Number(data.ejercicio_id), tipo_registro: data.tipo_registro, peso: Number(data.peso), repeticiones: data.tipo_registro === 'ESTIMADO' && data.repeticiones ? Number(data.repeticiones) : null, rm_estimado: rmCalculado(data) ? Number(rmCalculado(data)) : null, fecha_registro: data.fecha_registro, observaciones: data.observaciones || null };
 }
