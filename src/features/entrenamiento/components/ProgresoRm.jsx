@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { mensajeDeError } from '../utils/mensajeDeError.js';
 import { fechaCorta, kilos, TIPOS_RM_CORTOS } from '../utils/rm.js';
@@ -10,9 +11,11 @@ import { TomarRm } from './TomarRm.jsx';
 function avisoPrueba(prueba) {
   if (!prueba) return null;
   const fechas = `del ${fechaCorta(prueba.desde)} al ${fechaCorta(prueba.hasta)}`;
-  if (prueba.estado === 'TOCA') return { severity: 'warning', texto: `Esta semana toca la prueba de RM del mes ${prueba.mes} (${fechas}).` };
-  if (prueba.estado === 'HECHA') return { severity: 'success', texto: `Prueba de RM del mes ${prueba.mes} registrada.` };
-  return { severity: 'info', texto: `La prueba de RM del mes ${prueba.mes} es ${fechas}.` };
+  const cual = prueba.mes ? `del mes ${prueba.mes}` : 'de la pretemporada';
+  if (prueba.estado === 'TOCA' && !prueba.mes && prueba.hasta < hoyEcuador()) return { severity: 'warning', texto: `Terminó la pretemporada (${fechaCorta(prueba.hasta)}) y falta su prueba de RM.` };
+  if (prueba.estado === 'TOCA') return { severity: 'warning', texto: `Esta semana toca la prueba de RM ${cual} (${fechas}).` };
+  if (prueba.estado === 'HECHA') return { severity: 'success', texto: `Prueba de RM ${cual} registrada.` };
+  return { severity: 'info', texto: `La prueba de RM ${cual} es ${fechas}.` };
 }
 
 /** «100 kg → 105 kg», con cuánto cambió desde el punto de partida. */

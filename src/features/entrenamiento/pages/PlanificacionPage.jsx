@@ -9,6 +9,7 @@ import { mensajeDeError } from '../utils/mensajeDeError.js';
 export function PlanificacionPage() {
   const [deportistas, setDeportistas] = useState([]);
   const [entrenadores, setEntrenadores] = useState([]);
+  const [sistemas, setSistemas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [elegidoId, setElegidoId] = useState(null);
@@ -19,6 +20,7 @@ export function PlanificacionPage() {
       const respuesta = await entrenamientoServicio.obtenerDeportistasPlanificacion();
       setDeportistas(respuesta.datos || []);
       setEntrenadores(respuesta.meta?.entrenadores || []);
+      setSistemas(respuesta.meta?.sistemas || []);
       setError('');
     } catch (e) {
       setError(mensajeDeError(e, 'No se pudieron cargar los deportistas.'));
@@ -29,7 +31,7 @@ export function PlanificacionPage() {
   const elegido = deportistas.find((d) => d.id === elegidoId);
 
   if (elegido && planId) return <ArmarRutina planId={planId} onVolver={() => setPlanId(null)} />;
-  if (elegido) return <DeportistaPlanificacion deportista={elegido} onArmar={setPlanId} onCambio={cargar} onVolver={() => { setElegidoId(null); cargar(); }} />;
+  if (elegido) return <DeportistaPlanificacion deportista={elegido} sistemas={sistemas} onArmar={setPlanId} onCambio={cargar} onVolver={() => { setElegidoId(null); cargar(); }} />;
 
   return <PlanificacionTabla deportistas={deportistas} entrenadores={entrenadores} cargando={cargando} error={error} onElegir={(d) => setElegidoId(d.id)} onCambio={cargar} />;
 }

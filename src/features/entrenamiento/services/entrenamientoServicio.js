@@ -13,6 +13,10 @@ export const entrenamientoServicio = {
     const { data } = await api.put(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/entrenador`, { entrenador_id: entrenadorId });
     return data;
   },
+  crearPretemporada: async (deportistaId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/pretemporada`, payload);
+    return data;
+  },
   obtenerSesiones: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/sesiones', { params });
     return data;

@@ -17,7 +17,7 @@ import { mensajeDeError } from '../utils/mensajeDeError.js';
 const columnas = {
   deportista: (d) => d.nombre,
   membresia: (d) => d.membresia || 'Sin membresía vigente',
-  sistema: (d) => (d.plan_id ? d.sistema || 'Sin sistema' : 'Sin plan propio'),
+  sistema: (d) => (d.en_pretemporada ? 'Pretemporada' : d.plan_id ? d.sistema || 'Sin sistema' : 'Sin plan propio'),
   entrenador: (d) => d.entrenador || 'Sin asignar',
 };
 const normalizar = (texto) => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -66,7 +66,7 @@ export function PlanificacionTabla({ deportistas, entrenadores, cargando, error,
               <TableRow key={d.id} hover>
                 <TableCell><Typography variant="body2" fontWeight={600}>{d.nombre}</Typography><Typography variant="caption" color="text.secondary">{d.codigo_deportista}</Typography></TableCell>
                 <TableCell>{columnas.membresia(d)}{d.membresia ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Hasta {d.membresia_fin}</Typography> : null}</TableCell>
-                <TableCell>{columnas.sistema(d)}{d.plan_id ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{d.plan_nombre}</Typography> : null}</TableCell>
+                <TableCell>{columnas.sistema(d)}{d.plan_id ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{d.en_pretemporada ? `Hasta ${d.pretemporada_fin}` : d.plan_nombre}</Typography> : null}{d.pretemporada_inicio && !d.en_pretemporada ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Pretemporada desde {d.pretemporada_inicio}</Typography> : null}</TableCell>
                 <TableCell>{columnas.entrenador(d)}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   <Tooltip title={d.requiere_entrenador || d.entrenador_id ? 'Asignar quién lo ejecuta' : 'Necesita una membresía vigente que incluya entrenador'}><span>
