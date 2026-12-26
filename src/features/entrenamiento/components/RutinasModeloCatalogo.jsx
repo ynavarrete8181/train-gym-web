@@ -4,17 +4,16 @@ import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
 import { Box, Button, IconButton, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { mensajeDeError } from '../utils/mensajeDeError.js';
@@ -97,37 +96,31 @@ export function RutinasModeloCatalogo() {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={form.id ? 'Editar rutina modelo' : 'Nueva rutina modelo'} descripcion="Para la pizarra o para una membresía; los días se arman después." icono={<ViewWeekOutlinedIcon />} acciones={<BotonVolver onClick={() => setForm(null)} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Datos de la rutina modelo</Typography>
-              <Box sx={grid}>
-                <TextField label="Nombre" name="nombre" value={form.nombre} onChange={cambiar} required size="small" placeholder="Híbrido mujer · fuerza" />
-                <TextField select label="Para quién es" name="membresia_plan_id" value={form.membresia_plan_id} onChange={cambiarMembresia} required size="small"
-                  helperText={soloPizarra ? 'La ven todos cuando la publicas en Sesiones → Elegir rutinas.' : 'Es la rutina fija de esa membresía. También se puede publicar en la pizarra.'}>
-                  <MenuItem value={SOLO_PIZARRA}>Para la pizarra (todos)</MenuItem>
-                  {(catalogos.membresias || []).map((m) => <MenuItem key={m.id} value={m.id}>{m.nombre}</MenuItem>)}
-                </TextField>
-                <TextField select label="Sistema" name="sistema" value={form.sistema || ''} onChange={cambiar} required size="small">
-                  {(catalogos.sistemas || []).map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-                </TextField>
-                <TextField select label="Sexo" name="genero" value={form.genero} onChange={cambiar} size="small">
-                  <MenuItem value="">Mujeres y hombres</MenuItem>
-                  {Object.entries(SEXOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
-                </TextField>
-                <TextField select label="Estado" name="estado" value={form.estado} onChange={cambiar} required size="small"
-                  helperText={form.estado !== 'ACTIVO' ? 'No la ve ningún cliente todavía.' : soloPizarra ? 'Lista para elegirla en la pizarra.' : 'La ven en la app los clientes de esa membresía y sexo sin plan propio.'}>
-                  {Object.entries(ESTADOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
-                </TextField>
-                <TextField label="El grupo empieza el" name="fecha_inicio" type="date" value={form.fecha_inicio} onChange={cambiar} size="small" slotProps={{ inputLabel: { shrink: true } }}
-                  helperText="Esa es la semana 1 para todos. Cambia cada lunes y quien llega después entra en la semana del grupo." />
-                <TextField label="Objetivo" name="objetivo" value={form.objetivo || ''} onChange={cambiar} size="small" multiline minRows={2} />
-                <TextField label="Observaciones" name="observaciones" value={form.observaciones || ''} onChange={cambiar} size="small" multiline minRows={2} sx={{ gridColumn: { md: 'span 3' } }} />
-              </Box>
-            </Box>
+        <PanelFormulario titulo="Datos de la rutina modelo" onGuardar={guardar} onCancelar={() => setForm(null)} guardando={ocupado}>
+          <Box sx={grid}>
+            <TextField label="Nombre" name="nombre" value={form.nombre} onChange={cambiar} required size="small" placeholder="Híbrido mujer · fuerza" />
+            <TextField select label="Para quién es" name="membresia_plan_id" value={form.membresia_plan_id} onChange={cambiarMembresia} required size="small"
+              helperText={soloPizarra ? 'La ven todos cuando la publicas en Sesiones → Elegir rutinas.' : 'Es la rutina fija de esa membresía. También se puede publicar en la pizarra.'}>
+              <MenuItem value={SOLO_PIZARRA}>Para la pizarra (todos)</MenuItem>
+              {(catalogos.membresias || []).map((m) => <MenuItem key={m.id} value={m.id}>{m.nombre}</MenuItem>)}
+            </TextField>
+            <TextField select label="Sistema" name="sistema" value={form.sistema || ''} onChange={cambiar} required size="small">
+              {(catalogos.sistemas || []).map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+            </TextField>
+            <TextField select label="Sexo" name="genero" value={form.genero} onChange={cambiar} size="small">
+              <MenuItem value="">Mujeres y hombres</MenuItem>
+              {Object.entries(SEXOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+            </TextField>
+            <TextField select label="Estado" name="estado" value={form.estado} onChange={cambiar} required size="small"
+              helperText={form.estado !== 'ACTIVO' ? 'No la ve ningún cliente todavía.' : soloPizarra ? 'Lista para elegirla en la pizarra.' : 'La ven en la app los clientes de esa membresía y sexo sin plan propio.'}>
+              {Object.entries(ESTADOS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
+            </TextField>
+            <TextField label="El grupo empieza el" name="fecha_inicio" type="date" value={form.fecha_inicio} onChange={cambiar} size="small" slotProps={{ inputLabel: { shrink: true } }}
+              helperText="Esa es la semana 1 para todos. Cambia cada lunes y quien llega después entra en la semana del grupo." />
+            <TextField label="Objetivo" name="objetivo" value={form.objetivo || ''} onChange={cambiar} size="small" multiline minRows={2} />
+            <TextField label="Observaciones" name="observaciones" value={form.observaciones || ''} onChange={cambiar} size="small" multiline minRows={2} sx={{ gridColumn: { md: 'span 3' } }} />
           </Box>
-          <AccionesFormulario onGuardar={guardar} onCancelar={() => setForm(null)} />
-        </Paper>
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={aviso.mensaje} tipo={aviso.tipo} onClose={() => setAviso({ ...aviso, mensaje: '' })} />
       </Box>
     );
