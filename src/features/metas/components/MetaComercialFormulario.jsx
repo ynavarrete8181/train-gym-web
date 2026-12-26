@@ -33,8 +33,8 @@ export function MetaComercialFormulario({
   );
 
   return (
-    <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-      <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
+    <Paper className="page-content-container panel-formulario" elevation={0}>
+      <Box>
         <Stack spacing={2}>
           <Box sx={formStyles.seccion}>
             <Typography sx={formStyles.modalSeccionTitulo}>Configuración mensual</Typography>

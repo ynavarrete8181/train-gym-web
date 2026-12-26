@@ -3081,10 +3081,8 @@ export function DeportistasPage() {
           acciones={<BotonVolver onClick={handleCancelar} />}
         />
 
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
-            {renderCamposDatos()}
-          </Box>
+        <Paper className="page-content-container panel-formulario" elevation={0}>
+          {renderCamposDatos()}
           <AccionesFormulario onGuardar={handleGuardar} onCancelar={handleCancelar} guardando={guardandoCliente} />
           <ModalConfirmacion
             open={Boolean(posibleDuplicado)}
@@ -3128,7 +3126,7 @@ export function DeportistasPage() {
             onChange={handleCambiarTabFicha}
             opciones={tabsFicha}
           />
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
+          <Box className={tabFicha === 'datos' ? 'panel-formulario' : undefined} sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
             {tabFicha === 'datos' && renderCamposDatos()}
             {tabFicha === 'ficha_inicial' && <FichaInicialDeportista deportistaId={formData.id} onNotificacion={showNotificacion} />}
             {tabFicha === 'entrenador' && renderEntrenadorYHorario()}

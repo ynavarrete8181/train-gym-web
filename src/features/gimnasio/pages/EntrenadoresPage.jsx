@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 
-import { Autocomplete, Box, Button, MenuItem, TextField, Typography, Stack, Paper } from '@mui/material';
+import { Autocomplete, Box, Button, MenuItem, TextField, Paper } from '@mui/material';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
-import { AccionesFormulario } from "../../../components/common/AccionesFormulario.jsx";
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
@@ -14,7 +14,6 @@ import { EntrenadorConfiguracion } from '../components/EntrenadorConfiguracion.j
 import { HorarioEntrenadorPersonalizado } from '../components/HorarioEntrenadorPersonalizado.jsx';
 import { DisponibilidadAgendaPage } from './DisponibilidadAgendaPage.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 
 const getInitialForm = () => ({
@@ -221,81 +220,71 @@ export function EntrenadoresPage() {
           icono={<SportsIcon />}
           acciones={<BotonVolver onClick={handleCancelar} />}
         />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
-            <Stack spacing={2}>
-              <Box sx={formStyles.seccion}>
-                <Typography sx={formStyles.modalSeccionTitulo}>
-                  Información del entrenador
-                </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
-                  <TextField
-                    select
-                    fullWidth
-                    label="Usuario"
-                    name="usuario_id"
-                    value={formData.usuario_id || ''}
-                    onChange={handleChange}
-                    required
-                    size="small"
-                    disabled={!!formData.id}
-                  >
-                    {usuariosDisp.map(u => (
-                      <MenuItem key={u.id} value={u.id}>{u.name || `${u.nombres || ''} ${u.apellidos || ''}`.trim()} - {u.email}</MenuItem>
-                    ))}
-                    {formData.id && !usuariosDisp.find(u => u.id === formData.usuario_id) && (
-                       <MenuItem value={formData.usuario_id}>{formData.nombres} {formData.apellidos}</MenuItem>
-                    )}
-                  </TextField>
-                  <TextField
-                    label="Especialidad"
-                    name="especialidad"
-                    value={formData.especialidad || ''}
-                    onChange={handleChange}
-                    size="small"
-                    helperText="Ej: Crossfit, Funcional, Pesas"
-                  />
-                  <TextField
-                    select
-                    label="Tipo"
-                    name="tipo"
-                    value={formData.tipo || 'COACH'}
-                    onChange={handleChange}
-                    size="small"
-                  >
-                    <MenuItem value="COACH">Coach / Entrenador</MenuItem>
-                    <MenuItem value="MASTER">Master Coach</MenuItem>
-                    <MenuItem value="ASISTENTE">Asistente</MenuItem>
-                  </TextField>
-                  <CampoActivo checked disabled />
-                  <Autocomplete
-                    multiple
-                    options={serviciosDisp}
-                    value={serviciosDisp.filter((s) =>
-                      (formData.servicio_ids || []).some((id) => String(id) === String(s.id))
-                    )}
-                    onChange={(_, values) => setFormData((prev) => ({
-                      ...prev,
-                      servicio_ids: values.map((s) => Number(s.id)),
-                    }))}
-                    getOptionLabel={(s) => s.nombre || ''}
-                    isOptionEqualToValue={(a, b) => String(a.id) === String(b.id)}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label="Servicios habilitados"
-                        size="small"
-                        helperText="Servicios que este entrenador puede atender en Agenda."
-                      />
-                    )}
-                    sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
-                  />
-                </Box>
-              </Box>
-            </Stack>
+        <PanelFormulario titulo="Información del entrenador" onGuardar={handleGuardar} onCancelar={handleCancelar}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
+            <TextField
+              select
+              fullWidth
+              label="Usuario"
+              name="usuario_id"
+              value={formData.usuario_id || ''}
+              onChange={handleChange}
+              required
+              size="small"
+              disabled={!!formData.id}
+            >
+              {usuariosDisp.map(u => (
+                <MenuItem key={u.id} value={u.id}>{u.name || `${u.nombres || ''} ${u.apellidos || ''}`.trim()} - {u.email}</MenuItem>
+              ))}
+              {formData.id && !usuariosDisp.find(u => u.id === formData.usuario_id) && (
+                 <MenuItem value={formData.usuario_id}>{formData.nombres} {formData.apellidos}</MenuItem>
+              )}
+            </TextField>
+            <TextField
+              label="Especialidad"
+              name="especialidad"
+              value={formData.especialidad || ''}
+              onChange={handleChange}
+              size="small"
+              helperText="Ej: Crossfit, Funcional, Pesas"
+            />
+            <TextField
+              select
+              label="Tipo"
+              name="tipo"
+              value={formData.tipo || 'COACH'}
+              onChange={handleChange}
+              size="small"
+            >
+              <MenuItem value="COACH">Coach / Entrenador</MenuItem>
+              <MenuItem value="MASTER">Master Coach</MenuItem>
+              <MenuItem value="ASISTENTE">Asistente</MenuItem>
+            </TextField>
+            <CampoActivo checked disabled />
+            <Autocomplete
+              multiple
+              options={serviciosDisp}
+              value={serviciosDisp.filter((s) =>
+                (formData.servicio_ids || []).some((id) => String(id) === String(s.id))
+              )}
+              onChange={(_, values) => setFormData((prev) => ({
+                ...prev,
+                servicio_ids: values.map((s) => Number(s.id)),
+              }))}
+              getOptionLabel={(s) => s.nombre || ''}
+              isOptionEqualToValue={(a, b) => String(a.id) === String(b.id)}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Servicios habilitados"
+                  size="small"
+                  helperText="Servicios que este entrenador puede atender en Agenda."
+                />
+              )}
+              sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
+            />
           </Box>
-          <AccionesFormulario onGuardar={handleGuardar} onCancelar={handleCancelar} />
-        </Paper>
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: "" })} />
       </Box>
     );

@@ -16,7 +16,6 @@ import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx'
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx'
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx'
 import { dbanuStyles } from '../../../styles/dbanuStyles.js'
-import { formStyles } from '../../../styles/formStyles.js'
 import { cambiarEstadoInstitucional, guardarCarreraArea, guardarSede, guardarUnidad, listarEstructura } from '../services/estructuraInstitucionalService.js'
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx'
 
@@ -218,8 +217,8 @@ export function EstructuraCatalogo({ seccion }) {
 
       <Paper className="page-content-container" elevation={0}>
         {modoForm ? (
-          <Paper elevation={0} sx={{ ...formStyles.seccion, width: '100%', maxWidth: 'none', m: 0, overflow: 'hidden', p: 0 }}>
-            <Box sx={{ p: { xs: 2, md: 3 } }}>
+          <Box className="panel-formulario">
+            <Box>
               <Stack direction="row" spacing={1.2} sx={{ mb: 2.5, alignItems: 'center', color: config.color }}><InfoOutlinedIcon fontSize="small" /><Typography sx={{ fontSize: 13, fontWeight: 750, color: '#52677d' }}>{config.ayuda}</Typography></Stack>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
                 <TextField label="Nombre" value={form.nombre} onChange={(e) => actualizar({ nombre: e.target.value })} required />
@@ -261,7 +260,7 @@ export function EstructuraCatalogo({ seccion }) {
               </Box>
               <AccionesFormulario onCancelar={() => setModoForm(false)} onGuardar={guardar} guardando={guardando} />
             </Box>
-          </Paper>
+          </Box>
         ) : <>
           <GestionToolbar total={filtradas.length} busqueda={buscar} onBusqueda={(valor) => { setBuscar(valor); setPage(1) }} acciones={<BotonAnadir onClick={nuevo} />} />
           <TablaGestion total={filas.length} filtrados={filtradas.length} page={page} onPageChange={setPage} rowsPerPage={porPagina} cargando={cargando} onRowsPerPageChange={(valor) => { setPorPagina(valor); setPage(1) }}>

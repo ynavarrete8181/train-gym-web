@@ -76,8 +76,8 @@ export function PlantillasCorreoPage() {
   if (modoFormulario) {
     return <Box className="page-wrapper">
       <PageHeader titulo={editando ? 'Editar plantilla de correo' : 'Nueva plantilla de correo'} descripcion="Define el asunto, las variables y el contenido reutilizable de la notificación." icono={<DraftsOutlinedIcon />} acciones={<BotonVolver onClick={() => setModoFormulario(false)} />} />
-      <Paper className="page-content-container" elevation={0} sx={{ p: 2 }}>
-        <Paper variant="outlined" sx={{ maxWidth: 1040, mx: 'auto', p: { xs: 2, md: 3 }, borderRadius: 2 }}>
+      <Paper className="page-content-container" elevation={0}>
+        <Box className="panel-formulario">
           <Stack spacing={1.7}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}><TextField fullWidth label="Nombre" value={form.nombre} onChange={(e) => { const nombre = e.target.value; setForm({ ...form, nombre, codigo: generarCodigoPlantilla(form.tipo, nombre) }) }} /><TextField fullWidth label="Código generado" value={generarCodigoPlantilla(form.tipo, form.nombre)} slotProps={{ input: { readOnly: true } }} /></Stack>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}><TextField select fullWidth label="Tipo de plantilla" value={form.tipo || 'COMUNICADO'} onChange={(e) => { const tipo = e.target.value; const evento = tipo === 'ACCESO' ? 'USUARIO_CREADO' : tipo === 'RESTABLECIMIENTO' ? 'USUARIO_RESTABLECER_CLAVE' : null; setForm({ ...form, tipo, codigo: generarCodigoPlantilla(tipo, form.nombre), evento_codigo: evento, predeterminada: Boolean(evento) }) }}><MenuItem value="COMUNICADO">Comunicado</MenuItem><MenuItem value="ACCESO" disabled={!editando && items.some((p) => p.tipo === 'ACCESO')}>Invitación de acceso</MenuItem><MenuItem value="RESTABLECIMIENTO" disabled={!editando && items.some((p) => p.tipo === 'RESTABLECIMIENTO')}>Restablecimiento de contraseña</MenuItem></TextField>{['ACCESO', 'RESTABLECIMIENTO'].includes(form.tipo) && <TextField select fullWidth disabled label="Evento automático" value={form.evento_codigo || (form.tipo === 'ACCESO' ? 'USUARIO_CREADO' : 'USUARIO_RESTABLECER_CLAVE')}>{eventos.filter((e) => e.codigo === (form.tipo === 'ACCESO' ? 'USUARIO_CREADO' : 'USUARIO_RESTABLECER_CLAVE')).map((e) => <MenuItem key={e.codigo} value={e.codigo}>{e.nombre}</MenuItem>)}</TextField>}</Stack>
@@ -89,7 +89,7 @@ export function PlantillasCorreoPage() {
             <CampoActivo label="Activa" checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
             <AccionesFormulario onCancelar={() => setModoFormulario(false)} onGuardar={guardar} guardando={cargando} />
           </Stack>
-        </Paper>
+        </Box>
       </Paper><NotificacionSnackbar mensaje={aviso?.mensaje} tipo={aviso?.tipo} onClose={() => setAviso(null)} />
     </Box>
   }

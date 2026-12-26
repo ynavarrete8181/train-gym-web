@@ -38,7 +38,7 @@ export function ExcepcionesHorarioPage(){
   const filtroCol=(clave,etiqueta,opts)=><FilterHeaderCell key={clave} value={filtros[clave]||[]} onChange={v=>{const n={...filtros,[clave]:v,page:1};setFiltros(n);cargar(n);}} options={opts} multiple>{etiqueta}</FilterHeaderCell>;
   if(vista==='formulario')return <Box className="page-wrapper">
     <PageHeader titulo={form.id?'Editar excepción':'Nueva excepción de horario'} descripcion="Bloquea disponibilidad por capacitación, vacaciones, cierre o ausencia." icono={<EventBusyOutlinedIcon/>} acciones={<BotonVolver onClick={()=>setVista('lista')}/>}/>
-    <Paper className="page-content-container" elevation={0} sx={{p:2}}>
+    <Paper className="page-content-container panel-formulario" elevation={0}>
       <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',md:'repeat(3,1fr)'},gap:1.4}}>
         <Autocomplete options={ops} value={ops.find(x=>String(x.id)===String(form.entrenador_id))||null} onInputChange={(_,v)=>setQ(v)} onChange={(_,v)=>setForm(a=>({...a,entrenador_id:v?.id||''}))} getOptionLabel={x=>x.name||[x.nombres,x.apellidos].filter(Boolean).join(' ')} isOptionEqualToValue={(a,b)=>String(a.id)===String(b.id)} renderInput={p=><TextField {...p} label="Entrenador" size="small" required/>}/>
         <TextField select label="Sede" size="small" value={form.sede_id} onChange={e=>setForm(a=>({...a,sede_id:e.target.value}))}>{(catalogos.sedes||[]).map(x=><MenuItem key={x.id} value={x.id}>{x.nombre}</MenuItem>)}</TextField>

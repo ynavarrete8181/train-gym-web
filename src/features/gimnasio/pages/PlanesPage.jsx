@@ -362,8 +362,8 @@ export function PlanesPage() {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={formData.id ? 'Editar Plan' : 'Nuevo Plan'} descripcion="Define producto, cobro, duración estándar y tarifas. La vigencia real se calcula al crear la membresía." icono={<LocalOfferOutlinedIcon />} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: 'background.paper', p: { xs: 1.5, md: 2.5 } }}>
+        <Paper className="page-content-container panel-formulario" elevation={0}>
+          <Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '220px minmax(0, 1fr)' }, gap: { xs: 2, md: 2.5 }, alignItems: 'start' }}>
               <Box component="nav" aria-label="Secciones del plan" sx={{
                 p: 1, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.default',

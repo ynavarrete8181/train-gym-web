@@ -143,12 +143,12 @@ export function CampaniasNotificacionPage({ soloHistorial = false }) {
 
   if (modo === 'crear') return <Box className="page-wrapper">
     <PageHeader titulo={editandoId ? 'Editar borrador' : 'Nueva campaña'} descripcion="Configura contenido, canales y destinatarios." icono={<CampaignOutlinedIcon />} acciones={<BotonVolver onClick={() => { setEditandoId(null); setModo('lista') }} />} />
-    <Paper className="page-content-container" elevation={0} sx={{ p: { xs: 1.5, md: 2.5 } }}>
-      <Paper variant="outlined" sx={{ maxWidth: 1050, mx: 'auto', borderRadius: 2, overflow: 'hidden' }}>
-        <Box sx={{ p: 2, bgcolor: '#f8fafc', borderBottom: '1px solid #dbe5f0' }}>
+    <Paper className="page-content-container" elevation={0}>
+      <Box className="panel-formulario">
+        <Box sx={{ pb: 2, mb: 2, borderBottom: '1px solid #dbe5f0' }}>
           <Stepper activeStep={paso}>{['Contenido', 'Destinatarios', 'Confirmación'].map((x) => <Step key={x}><StepLabel>{x}</StepLabel></Step>)}</Stepper>
         </Box>
-        <Box sx={{ p: { xs: 2, md: 3 } }}>
+        <Box>
           {paso === 0 && <Stack spacing={1.5}>
             <SelectorCanalesCampania value={form.canales} onChange={(canales) => setForm({ ...form, canales, plantilla_id: (canales.interno || canales.correo || canales.push) ? form.plantilla_id : '', publicacion_app: { ...form.publicacion_app, visible: canales.app, titulo: form.publicacion_app.titulo || plantillaSeleccionada?.asunto || form.nombre, descripcion: form.publicacion_app.descripcion || plantillaSeleccionada?.cuerpo_texto || form.descripcion }, correos_cc: canales.correo ? form.correos_cc : [], correos_cco: canales.correo ? form.correos_cco : [] })} />
             {tieneCanal && <>
@@ -200,7 +200,7 @@ export function CampaniasNotificacionPage({ soloHistorial = false }) {
             <Stack direction="row" sx={{ justifyContent: 'space-between' }}><Button onClick={() => setPaso(1)}>Anterior</Button><Button variant="contained" startIcon={<SendOutlinedIcon />} disabled={!preview?.total || preparando} onClick={guardar}>{preparando ? 'Preparando…' : 'Preparar envío'}</Button></Stack>
           </Stack>}
         </Box>
-      </Paper>
+      </Box>
     </Paper>
     <NotificacionSnackbar mensaje={aviso?.mensaje} tipo={aviso?.tipo} onClose={() => setAviso(null)} />
     <ConfirmarEnvioCampaniaDialog campania={confirmar} onClose={() => setConfirmar(null)} onConfirmar={enviar} />

@@ -14,17 +14,16 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import WarehouseOutlinedIcon from '@mui/icons-material/WarehouseOutlined';
 import { Avatar, Badge, Box, Button, Chip, FormControlLabel, IconButton, InputAdornment, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { inventarioServicio } from '../services/inventarioServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 
@@ -195,14 +194,9 @@ export function InventarioCatalogo({ tipo }) {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={`Inventario · ${formData.nombre || ''}`} descripcion="Stock por sede, lotes y vencimientos del producto." icono={<WarehouseOutlinedIcon />} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper className="page-content-container" elevation={0} sx={{ mt: 2, overflow: 'hidden', bgcolor: '#fff', border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ px: { xs: 1.5, md: 2.25 }, py: { xs: 1.5, md: 2 } }}>
-            <VistaInventario sedes={catalogos.sedes || []} formData={formData} setFormData={setFormData} onChange={handleChange} />
-          </Box>
-          <Box sx={{ bgcolor: '#fff', borderTop: '1px solid #eef1f4' }}>
-            <AccionesFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')} />
-          </Box>
-        </Paper>
+        <PanelFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')}>
+          <VistaInventario sedes={catalogos.sedes || []} formData={formData} setFormData={setFormData} onChange={handleChange} />
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );
@@ -212,27 +206,9 @@ export function InventarioCatalogo({ tipo }) {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={`${formData.id ? 'Editar' : 'Nuevo'} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper
-          className="page-content-container"
-          elevation={0}
-          sx={{
-            mt: 2,
-            overflow: 'hidden',
-            bgcolor: '#fff',
-            border: '1px solid #e2e8f0',
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ px: { xs: 1.5, md: 2.25 }, py: { xs: 1.5, md: 2 }, bgcolor: '#fff' }}>
-            <Box sx={{ ...formStyles.seccion, bgcolor: '#fff', m: 0 }}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Datos de {config.singular.toLowerCase()}</Typography>
-              <Formulario tipo={tipo} formData={formData} catalogos={catalogos} onChange={handleChange} setFormData={setFormData} onNotificar={showNotificacion} />
-            </Box>
-          </Box>
-          <Box sx={{ bgcolor: '#fff', borderTop: '1px solid #eef1f4' }}>
-            <AccionesFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')} />
-          </Box>
-        </Paper>
+        <PanelFormulario titulo={`Datos de ${config.singular.toLowerCase()}`} onGuardar={handleGuardar} onCancelar={() => setVista('lista')}>
+          <Formulario tipo={tipo} formData={formData} catalogos={catalogos} onChange={handleChange} setFormData={setFormData} onNotificar={showNotificacion} />
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );

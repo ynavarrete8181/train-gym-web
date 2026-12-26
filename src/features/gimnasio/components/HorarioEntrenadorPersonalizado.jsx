@@ -509,7 +509,7 @@ export function HorarioEntrenadorPersonalizado({ entrenador, onVolver, onGuardad
         acciones={<BotonVolver onClick={onVolver} />}
       />
 
-      <Paper className="page-content-container" elevation={0} sx={{ mt: 2 }}>
+      <Paper className="page-content-container panel-formulario" elevation={0}>
         <Box sx={formStyles.seccion}>
           <Typography sx={formStyles.modalSeccionTitulo}>Vigencia del horario</Typography>
 
@@ -580,7 +580,7 @@ export function HorarioEntrenadorPersonalizado({ entrenador, onVolver, onGuardad
 
         {horarioSeleccionado ? (
           <>
-            <Box sx={{ ...formStyles.seccion, mt: 1.5 }}>
+            <Box sx={formStyles.seccion}>
               <Typography sx={formStyles.modalSeccionTitulo}>
                 {esPersonalizado ? 'Horario semanal personalizado' : 'Horario semanal institucional'}
               </Typography>
@@ -737,7 +737,7 @@ export function HorarioEntrenadorPersonalizado({ entrenador, onVolver, onGuardad
               </Box>
             </Box>
 
-            <Box sx={{ ...formStyles.seccion, mt: 1.5 }}>
+            <Box sx={formStyles.seccion}>
               <Typography sx={formStyles.modalSeccionTitulo}>Resumen de configuración</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.25 }}>
                 Un entrenador puede trabajar en distintas sedes, sin franjas simultáneas.
@@ -877,7 +877,7 @@ export function HorarioEntrenadorPersonalizado({ entrenador, onVolver, onGuardad
         ) : null}
 
         {versiones.length > 0 ? (
-          <Box sx={{ ...formStyles.seccion, mt: 1.5 }}>
+          <Box sx={formStyles.seccion}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.25 }}>
               <HistoryOutlinedIcon sx={{ fontSize: 19 }} />
               <Typography sx={formStyles.modalSeccionTitulo}>Historial de versiones</Typography>

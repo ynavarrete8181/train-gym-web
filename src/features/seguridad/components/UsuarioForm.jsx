@@ -204,11 +204,10 @@ export function UsuarioForm({
 
   return (
     <Paper
-      className="page-content-container"
+      className="page-content-container panel-formulario"
       elevation={0}
-      sx={{ overflow: "hidden" }}
     >
-      <Box sx={{ bgcolor: "#f6f8fc", px: 2.5, py: 2.5, minHeight: 390 }}>
+      <Box sx={{ minHeight: 390 }}>
         <Stack spacing={2}>
           {error ? <Alert severity="error">{error}</Alert> : null}
           {avisoDisponibilidad ? <Alert severity="info" variant="outlined">{avisoDisponibilidad}</Alert> : null}
@@ -363,7 +362,7 @@ export function UsuarioForm({
         </Stack>
       </Box>
 
-      <Box sx={{ ...dbanuStyles.dialogActions, display: "flex" }}>
+      <Box sx={{ ...dbanuStyles.formActions }}>
         <Stack direction="row" spacing={1.2}>
           {etapa > 0 ? (
             <BotonVolver

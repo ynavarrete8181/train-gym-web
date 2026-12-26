@@ -6,17 +6,16 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { Box, Button, IconButton, MenuItem, Paper, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { comunicacionServicio } from '../services/comunicacionServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 
@@ -157,15 +156,9 @@ export function ComunicacionesCatalogo({ tipo }) {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo={`${formData.id ? 'Editar' : 'Nuevo'} ${config.singular}`} descripcion={config.descripcion} icono={config.icono} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Datos de {config.singular.toLowerCase()}</Typography>
-              <Formulario tipo={tipo} formData={formData} catalogos={catalogos} onChange={cambiar} />
-            </Box>
-          </Box>
-          <AccionesFormulario onGuardar={guardar} onCancelar={() => setVista('lista')} />
-        </Paper>
+        <PanelFormulario titulo={`Datos de ${config.singular.toLowerCase()}`} onGuardar={guardar} onCancelar={() => setVista('lista')}>
+          <Formulario tipo={tipo} formData={formData} catalogos={catalogos} onChange={cambiar} />
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );

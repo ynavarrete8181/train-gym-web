@@ -231,6 +231,7 @@ export const dbanuStyles = {
     display: 'flex',
     justifyContent: 'flex-end',
     gap: 1.5,
+    '.panel-formulario &': { px: 0, pb: 0 },
   },
   dialogActions: {
     px: 2.5,

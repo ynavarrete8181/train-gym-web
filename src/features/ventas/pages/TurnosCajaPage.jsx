@@ -5,17 +5,16 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import PointOfSaleOutlinedIcon from '@mui/icons-material/PointOfSaleOutlined';
 import { Box, Button, ListItemIcon, MenuItem, Paper, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { ventaServicio } from '../services/ventaServicio.js';
 
 const dinero = (valor) => `$${Number(valor || 0).toFixed(2)}`;
@@ -246,64 +245,58 @@ export function TurnosCajaPage() {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo="Abrir turno de caja" descripcion="Inicia una sesión operativa para registrar cobros y ventas del turno." icono={<LockOpenOutlinedIcon />} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Datos de apertura</Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
-                {sedesApertura.length > 1 ? (
-                  <TextField select label="Sede *" size="small" value={sedeApertura}
-                    onChange={(e) => {
-                      const sedeId = e.target.value;
-                      const cajas = (catalogos.cajas || []).filter((caja) => String(caja.sede_id) === String(sedeId));
-                      setFormApertura((prev) => ({
-                        ...prev, sede_id: sedeId,
-                        caja_id: cajas.length === 1 ? String(cajas[0].id) : '',
-                      }));
-                    }}>
-                    {sedesApertura.map((sede) => <MenuItem key={sede.id} value={String(sede.id)}>{sede.nombre}</MenuItem>)}
-                  </TextField>
-                ) : (
-                  <TextField label="Sede" size="small" value={sedesApertura[0]?.nombre || 'Sin sede autorizada'}
-                    slotProps={{ input: { readOnly: true } }} />
-                )}
-                <TextField
-                  select
-                  label="Caja *"
-                  disabled={!sedeApertura}
-                  value={formApertura.caja_id}
-                  onChange={(e) => setFormApertura((a) => ({ ...a, caja_id: e.target.value }))}
-                  size="small"
-                  SelectProps={{
-                    displayEmpty: false,
-                    renderValue: (valor) => {
-                      const caja = cajasApertura.find((item) => String(item.id) === String(valor));
-                      return caja ? `${caja.codigo} - ${caja.nombre}` : '';
-                    },
-                    MenuProps: {
-                      PaperProps: { sx: { borderRadius: 1.5, mt: 0.5, boxShadow: '0 10px 28px rgba(15, 23, 42, 0.12)' } },
-                    },
-                  }}
-                >
-                  {cajasApertura.map((caja) => (
-                    <MenuItem key={caja.id} value={caja.id} sx={{ gap: 1, py: 1, minHeight: 46, borderRadius: 1, mx: 0.5, my: 0.25 }}>
-                      <ListItemIcon sx={{ minWidth: '32px !important', color: 'primary.main' }}>
-                        <PointOfSaleOutlinedIcon fontSize="small" />
-                      </ListItemIcon>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 650 }}>{caja.nombre}</Typography>
-                        <Typography variant="caption" color="text.secondary">{caja.codigo}</Typography>
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField label="Saldo inicial *" type="number" value={formApertura.saldo_inicial} onChange={(e) => setFormApertura((a) => ({ ...a, saldo_inicial: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
-                <TextField label="Observaciones de apertura" value={obsApertura} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormApertura((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} multiline minRows={2} size="small" sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
-              </Box>
-            </Box>
+        <PanelFormulario titulo="Datos de apertura" onCancelar={() => setVista('lista')} onGuardar={abrirTurno} guardando={guardando} textoGuardar="Abrir caja">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
+            {sedesApertura.length > 1 ? (
+              <TextField select label="Sede *" size="small" value={sedeApertura}
+                onChange={(e) => {
+                  const sedeId = e.target.value;
+                  const cajas = (catalogos.cajas || []).filter((caja) => String(caja.sede_id) === String(sedeId));
+                  setFormApertura((prev) => ({
+                    ...prev, sede_id: sedeId,
+                    caja_id: cajas.length === 1 ? String(cajas[0].id) : '',
+                  }));
+                }}>
+                {sedesApertura.map((sede) => <MenuItem key={sede.id} value={String(sede.id)}>{sede.nombre}</MenuItem>)}
+              </TextField>
+            ) : (
+              <TextField label="Sede" size="small" value={sedesApertura[0]?.nombre || 'Sin sede autorizada'}
+                slotProps={{ input: { readOnly: true } }} />
+            )}
+            <TextField
+              select
+              label="Caja *"
+              disabled={!sedeApertura}
+              value={formApertura.caja_id}
+              onChange={(e) => setFormApertura((a) => ({ ...a, caja_id: e.target.value }))}
+              size="small"
+              SelectProps={{
+                displayEmpty: false,
+                renderValue: (valor) => {
+                  const caja = cajasApertura.find((item) => String(item.id) === String(valor));
+                  return caja ? `${caja.codigo} - ${caja.nombre}` : '';
+                },
+                MenuProps: {
+                  PaperProps: { sx: { borderRadius: 1.5, mt: 0.5, boxShadow: '0 10px 28px rgba(15, 23, 42, 0.12)' } },
+                },
+              }}
+            >
+              {cajasApertura.map((caja) => (
+                <MenuItem key={caja.id} value={caja.id} sx={{ gap: 1, py: 1, minHeight: 46, borderRadius: 1, mx: 0.5, my: 0.25 }}>
+                  <ListItemIcon sx={{ minWidth: '32px !important', color: 'primary.main' }}>
+                    <PointOfSaleOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 650 }}>{caja.nombre}</Typography>
+                    <Typography variant="caption" color="text.secondary">{caja.codigo}</Typography>
+                  </Box>
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField label="Saldo inicial *" type="number" value={formApertura.saldo_inicial} onChange={(e) => setFormApertura((a) => ({ ...a, saldo_inicial: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
+            <TextField label="Observaciones de apertura" value={obsApertura} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormApertura((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} multiline minRows={2} size="small" sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
           </Box>
-          <AccionesFormulario onCancelar={() => setVista('lista')} onGuardar={abrirTurno} guardando={guardando} textoGuardar="Abrir caja" />
-        </Paper>
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );
@@ -313,29 +306,23 @@ export function TurnosCajaPage() {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo="Cerrar turno de caja" descripcion="Registra el efectivo contado y confirma el cierre del turno." icono={<LockOutlinedIcon />} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Resumen del turno</Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2 }}>
-                <TextField label="Caja" value={turnoCerrar.caja_nombre || ''} size="small" disabled />
-                <TextField label="Sede" value={turnoCerrar.sede_nombre || ''} size="small" disabled />
-                <TextField label="Saldo inicial" value={dinero(turnoCerrar.saldo_inicial)} size="small" disabled />
-                <TextField label="Cobros realizados" value={turnoCerrar.cantidad_cobros || 0} size="small" disabled />
-              </Box>
-              <ResumenCobrosTurno turno={turnoCerrar} />
-              <Box sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: 1.5, bgcolor: '#eef4fb', border: '1px solid #d8e4f2' }}>
-                <Typography variant="body2" fontWeight={700}>Efectivo esperado en caja: {dinero(turnoCerrar.efectivo_esperado_actual ?? (Number(turnoCerrar.saldo_inicial || 0) + Number(turnoCerrar.efectivo_cobrado || 0)))}</Typography>
-                <Typography variant="caption" color="text.secondary">Saldo inicial + cobros en efectivo. Transferencias, tarjetas, depósitos y otros medios no aumentan el efectivo físico de caja.</Typography>
-              </Box>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
-                <TextField label="Efectivo contado *" type="number" value={formCierre.efectivo_contado} onChange={(e) => setFormCierre((a) => ({ ...a, efectivo_contado: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
-                <TextField label="Observaciones de cierre" value={obsCierre('cerrar')} multiline minRows={2} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormCierre((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} size="small" />
-              </Box>
-            </Box>
+        <PanelFormulario titulo="Resumen del turno" onCancelar={() => setVista('lista')} onGuardar={cerrarTurno} guardando={guardando} textoGuardar="Cerrar turno">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2 }}>
+            <TextField label="Caja" value={turnoCerrar.caja_nombre || ''} size="small" disabled />
+            <TextField label="Sede" value={turnoCerrar.sede_nombre || ''} size="small" disabled />
+            <TextField label="Saldo inicial" value={dinero(turnoCerrar.saldo_inicial)} size="small" disabled />
+            <TextField label="Cobros realizados" value={turnoCerrar.cantidad_cobros || 0} size="small" disabled />
           </Box>
-          <AccionesFormulario onCancelar={() => setVista('lista')} onGuardar={cerrarTurno} guardando={guardando} textoGuardar="Cerrar turno" />
-        </Paper>
+          <ResumenCobrosTurno turno={turnoCerrar} />
+          <Box sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: 1.5, bgcolor: '#eef4fb', border: '1px solid #d8e4f2' }}>
+            <Typography variant="body2" fontWeight={700}>Efectivo esperado en caja: {dinero(turnoCerrar.efectivo_esperado_actual ?? (Number(turnoCerrar.saldo_inicial || 0) + Number(turnoCerrar.efectivo_cobrado || 0)))}</Typography>
+            <Typography variant="caption" color="text.secondary">Saldo inicial + cobros en efectivo. Transferencias, tarjetas, depósitos y otros medios no aumentan el efectivo físico de caja.</Typography>
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
+            <TextField label="Efectivo contado *" type="number" value={formCierre.efectivo_contado} onChange={(e) => setFormCierre((a) => ({ ...a, efectivo_contado: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
+            <TextField label="Observaciones de cierre" value={obsCierre('cerrar')} multiline minRows={2} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormCierre((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} size="small" />
+          </Box>
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );
@@ -345,25 +332,19 @@ export function TurnosCajaPage() {
     return (
       <Box className="page-wrapper">
         <PageHeader titulo="Conciliar arqueo de caja" descripcion="Revisa el cierre automático, registra el efectivo contado y deja el turno conciliado." icono={<FactCheckOutlinedIcon />} acciones={<BotonVolver onClick={() => setVista('lista')} />} />
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#f6f8fc', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Arqueo pendiente</Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2 }}>
-                <TextField label="Caja" value={turnoCerrar.caja_nombre || ''} size="small" disabled />
-                <TextField label="Cajero" value={turnoCerrar.cajero_nombre || ''} size="small" disabled />
-                <TextField label="Efectivo esperado" value={dinero(turnoCerrar.efectivo_esperado)} size="small" disabled />
-                <TextField label="Fecha del turno" value={fechaHora(turnoCerrar.fecha_apertura)} size="small" disabled />
-              </Box>
-              <ResumenCobrosTurno turno={turnoCerrar} />
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
-                <TextField label="Efectivo contado *" type="number" value={formCierre.efectivo_contado} onChange={(e) => setFormCierre((a) => ({ ...a, efectivo_contado: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
-                <TextField label="Observaciones de conciliación" value={obsCierre('conciliar')} multiline minRows={2} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormCierre((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} size="small" />
-              </Box>
-            </Box>
+        <PanelFormulario titulo="Arqueo pendiente" onCancelar={() => setVista('lista')} onGuardar={conciliarTurno} guardando={guardando} textoGuardar="Conciliar arqueo">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2 }}>
+            <TextField label="Caja" value={turnoCerrar.caja_nombre || ''} size="small" disabled />
+            <TextField label="Cajero" value={turnoCerrar.cajero_nombre || ''} size="small" disabled />
+            <TextField label="Efectivo esperado" value={dinero(turnoCerrar.efectivo_esperado)} size="small" disabled />
+            <TextField label="Fecha del turno" value={fechaHora(turnoCerrar.fecha_apertura)} size="small" disabled />
           </Box>
-          <AccionesFormulario onCancelar={() => setVista('lista')} onGuardar={conciliarTurno} guardando={guardando} textoGuardar="Conciliar arqueo" />
-        </Paper>
+          <ResumenCobrosTurno turno={turnoCerrar} />
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.5 }}>
+            <TextField label="Efectivo contado *" type="number" value={formCierre.efectivo_contado} onChange={(e) => setFormCierre((a) => ({ ...a, efectivo_contado: e.target.value }))} size="small" slotProps={{ htmlInput: { min: 0, step: '0.01' } }} />
+            <TextField label="Observaciones de conciliación" value={obsCierre('conciliar')} multiline minRows={2} helperText="Se arma con los datos; puedes editarla." onChange={(e) => setFormCierre((a) => ({ ...a, observaciones: e.target.value, observaciones_auto: false }))} size="small" />
+          </Box>
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );

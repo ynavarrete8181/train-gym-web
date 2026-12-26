@@ -30,7 +30,6 @@ import { OrdenCell } from "../../../components/tables/OrdenCell.jsx";
 import { TablaEstadoFila } from "../../../components/tables/TablaEstadoFila.jsx";
 import { TablaGestion } from "../../../components/tables/TablaGestion.jsx";
 import { dbanuStyles } from "../../../styles/dbanuStyles.js";
-import { formStyles } from "../../../styles/formStyles.js";
 import { uiTokens } from "../../../styles/uiTokens.js";
 import { confirmarAccion } from "../../../utils/confirmacion.js";
 import {
@@ -221,7 +220,7 @@ export function MenusPage() {
 
       <Paper className="page-content-container" elevation={0}>
         {modoFormulario ? (
-          <Paper elevation={0} sx={formStyles.seccion}>
+          <Box className="panel-formulario">
             <Stack
               direction="row"
               sx={{
@@ -282,7 +281,7 @@ export function MenusPage() {
               onCancelar={() => setModoFormulario(false)}
               onGuardar={guardar}
             />
-          </Paper>
+          </Box>
         ) : (
           <>
             <GestionToolbar

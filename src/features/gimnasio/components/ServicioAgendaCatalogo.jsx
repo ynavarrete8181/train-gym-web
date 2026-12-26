@@ -10,10 +10,10 @@ import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Alert, Box, Button, FormControlLabel, IconButton, MenuItem, Paper, Stack, Switch, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
@@ -21,7 +21,6 @@ import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx'
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { useTablaLocal } from '../../../components/tables/useTablaLocal.js';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { confirmarAccion } from '../../../utils/confirmacion.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
@@ -314,13 +313,9 @@ export function ServicioAgendaCatalogo({ tipo }) {
           icono={config.icono}
           acciones={<BotonVolver onClick={() => setVista('lista')} />}
         />
-        <Paper className="page-content-container" elevation={0} sx={{ mt: 2 }}>
-          <Box sx={formStyles.seccion}>
-            <Typography sx={formStyles.modalSeccionTitulo}>Datos de {config.tituloFormulario.toLowerCase()}</Typography>
-            <FormularioCampos tipo={tipo} formData={formData} catalogos={catalogos} onChange={handleChange} motivoRequerido={motivoRequerido} />
-          </Box>
-          <AccionesFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')} />
-        </Paper>
+        <PanelFormulario titulo={`Datos de ${config.tituloFormulario.toLowerCase()}`} onGuardar={handleGuardar} onCancelar={() => setVista('lista')}>
+          <FormularioCampos tipo={tipo} formData={formData} catalogos={catalogos} onChange={handleChange} motivoRequerido={motivoRequerido} />
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );
