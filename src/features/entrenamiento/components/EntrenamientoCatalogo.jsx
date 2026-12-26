@@ -404,7 +404,7 @@ function VistaPreviaEjercicioVideo({ archivo, videoUrl, recursoUrl }) {
   const estilo = { width: '100%', maxWidth: 420, height: 236, borderRadius: 2, bgcolor: 'black', display: 'block' };
 
   if (idYoutube) {
-    return <Box component="iframe" src={`https://www.youtube.com/embed/${idYoutube}?rel=0`} title="Vista previa del ejercicio" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen sx={{ ...estilo, border: 0 }} />;
+    return <Box component="iframe" src={`https://www.youtube.com/embed/${idYoutube}?rel=0`} title="Vista previa del ejercicio" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen sx={{ ...estilo, border: 0 }} />;
   }
 
   return <Box component="video" controls preload="metadata" src={src} sx={estilo} />;
