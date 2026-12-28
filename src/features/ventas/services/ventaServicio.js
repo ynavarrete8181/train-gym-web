@@ -17,6 +17,8 @@ export const ventaServicio = {
   obtenerDetalleVenta: async (id) => (await api.get(`/base/ventas/ventas/${id}/detalle`)).data,
   obtenerComprobantePdf: async (id) => (await api.get(`/base/ventas/ventas/${id}/comprobante.pdf`, { responseType: 'blob' })).data,
   obtenerCuentasAbiertasPos: async () => (await api.get('/base/ventas/pos/cuentas-abiertas')).data,
+  // Renovaciones que aún no empiezan y se pueden cobrar hoy en un cobro conjunto.
+  obtenerRenovacionesPorAdelantar: async () => (await api.get('/base/ventas/pos/renovaciones-por-adelantar')).data,
   obtenerContextoPos: async () => (await api.get('/base/ventas/pos/contexto')).data,
   cotizarBeneficioPos: async (params) => (await api.get('/base/ventas/pos/cotizar-beneficio', { params })).data,
   crearVentaPos: async (payload) => (await api.post('/base/ventas/pos', payload)).data,
