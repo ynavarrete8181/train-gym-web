@@ -6,7 +6,7 @@ import { BotonCancelar } from '../../../components/common/BotonCancelar.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { ventaServicio } from '../services/ventaServicio.js';
 import { PagosCobroEditor, usePagosCobro } from './PagosCobroEditor.jsx';
-import { conceptoCuenta } from './CobroTutorDialog.jsx';
+import { conceptoCuenta, textoAdelanto } from './CobroTutorDialog.jsx';
 
 const dinero = (valor) => `$${Number(valor || 0).toFixed(2)}`;
 const saldoDe = (cuenta) => Math.max(0, Number(cuenta.saldo_pendiente ?? cuenta.total ?? 0));
@@ -16,6 +16,7 @@ const normalizar = (texto) => String(texto || '').toLocaleLowerCase('es-EC');
  * Cobro conjunto: cuentas de distintos clientes (pareja, familia, amigos) pagadas con
  * un solo dinero, por ejemplo una transferencia de $120 para dos membresías de $60.
  * El comprobante se registra una sola vez y cada cuenta queda pagada por separado.
+ * También se agregan renovaciones por adelantado: su cuenta se crea al confirmar el cobro.
  */
 export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar }) {
   const [busqueda, setBusqueda] = useState('');
@@ -24,15 +25,18 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
   const [observaciones, setObservaciones] = useState('');
   const [observacionesAuto, setObservacionesAuto] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [adelantos, setAdelantos] = useState([]);
+  const [errorAdelantos, setErrorAdelantos] = useState(false);
 
   // Solo cuentas de clientes registrados: el pagador debe ser una persona identificada.
-  const disponibles = useMemo(() => (cuentas || []).filter((cuenta) => cuenta.cliente_persona_id), [cuentas]);
+  const disponibles = useMemo(() => [...(cuentas || []), ...adelantos].filter((cuenta) => cuenta.cliente_persona_id), [cuentas, adelantos]);
   const elegidas = useMemo(() => seleccion.map((id) => disponibles.find((c) => c.id === id)).filter(Boolean), [seleccion, disponibles]);
   const pagadores = useMemo(() => {
     const vistos = new Map();
     elegidas.forEach((c) => { if (!vistos.has(c.cliente_persona_id)) vistos.set(c.cliente_persona_id, c.cliente_nombre); });
     return [...vistos].map(([id, nombre]) => ({ id, nombre }));
   }, [elegidas]);
+  const conAdelanto = elegidas.some((c) => c.por_adelantado);
   const pagador = pagadores.find((p) => Number(p.id) === Number(pagadorId)) || null;
 
   const texto = normalizar(busqueda.trim());
@@ -54,6 +58,15 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
     setObservacionesAuto(true);
     reiniciarPagos();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let vigente = true;
+    ventaServicio.obtenerRenovacionesPorAdelantar()
+      .then((respuesta) => { if (vigente) { setAdelantos(respuesta.datos || []); setErrorAdelantos(false); } })
+      .catch(() => { if (vigente) { setAdelantos([]); setErrorAdelantos(true); } });
+    return () => { vigente = false; };
+  }, [open]);
 
   // Si quien pagaba ya no está entre las cuentas elegidas, se propone el primero.
   useEffect(() => {
@@ -78,12 +91,17 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
       avisar(problema, 'warning');
       return;
     }
+    if (conAdelanto && cobro.totalPagos < saldoCobro) {
+      avisar(`Un cobro con renovaciones por adelantado se paga completo: el total es ${dinero(saldoCobro)}.`, 'warning');
+      return;
+    }
     setGuardando(true);
     try {
       const response = await ventaServicio.cobrarGrupoPos({
         conjunto: true,
         responsable_persona_id: Number(pagadorId),
-        venta_ids: elegidas.map((cuenta) => cuenta.id),
+        venta_ids: elegidas.filter((c) => !c.por_adelantado).map((c) => c.id),
+        cuota_ids: elegidas.filter((c) => c.por_adelantado).map((c) => c.cuota_id),
         observaciones: observacionesVista || null,
         pagos: cobro.pagosParaEnviar().map(({ metodo_pago, monto, efectivo_recibido, referencia, institucion_financiera_id }) => ({ metodo_pago, monto, efectivo_recibido, referencia, institucion_financiera_id })),
       });
@@ -119,11 +137,12 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 850 }} noWrap>{cuenta.cliente_nombre}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap display="block">{cuenta.numero} · {conceptoCuenta(cuenta)}</Typography>
+                  {cuenta.por_adelantado ? <Typography component="div" variant="caption" sx={{ color: '#8a6300', fontWeight: 850 }}>{textoAdelanto(cuenta)}</Typography> : null}
                 </Box>
                 <Typography variant="body2" sx={{ fontWeight: 900 }}>{dinero(saldoDe(cuenta))}</Typography>
               </Stack>
             )) : (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1.2, py: 1 }}>No hay cuentas abiertas con ese dato.</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1.2, py: 1 }}>No hay cuentas abiertas ni renovaciones por adelantar con ese dato.</Typography>
             )}
           </Box>
         ) : null}
@@ -139,6 +158,7 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="body2" sx={{ fontWeight: 850 }} noWrap>{cuenta.cliente_nombre}</Typography>
                   <Typography variant="caption" color="text.secondary" noWrap display="block">{cuenta.numero} · {conceptoCuenta(cuenta)}</Typography>
+                  {cuenta.por_adelantado ? <Typography component="div" variant="caption" sx={{ color: '#8a6300', fontWeight: 850 }}>{textoAdelanto(cuenta)}</Typography> : null}
                 </Box>
                 <Typography variant="body2" sx={{ fontWeight: 900 }}>{dinero(saldoDe(cuenta))}</Typography>
               </Stack>
@@ -147,6 +167,12 @@ export function CobroConjuntoDialog({ open, cuentas, onClose, onCobrado, avisar 
         ) : (
           <Alert severity="info">Busca y agrega la cuenta de cada cliente que entra en este pago.</Alert>
         )}
+        {conAdelanto ? (
+          <Alert severity="info" sx={{ mt: 1 }}>La cuenta por adelantado se crea al confirmar el cobro y se paga completa. El período se activa solo el día que empieza.</Alert>
+        ) : null}
+        {errorAdelantos ? (
+          <Alert severity="warning" sx={{ mt: 1 }}>No se pudieron consultar las renovaciones por adelantar. Las cuentas abiertas sí se pueden cobrar.</Alert>
+        ) : null}
         {elegidas.length === 1 ? (
           <Alert severity="warning" sx={{ mt: 1 }}>Agrega al menos otra cuenta. Si paga una sola persona, cóbrala con «Abrir cuenta».</Alert>
         ) : null}
