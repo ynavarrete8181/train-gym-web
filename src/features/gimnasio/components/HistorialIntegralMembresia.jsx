@@ -60,6 +60,7 @@ const tituloTipo = {
   PRECIO_RENOVACION: 'Precio de renovación configurado',
   PRORROGAR_CONGELACION: 'Prórroga de congelación',
   CANCELAR_PROGRAMACION: 'Cancelación de programación',
+  ANULAR_CONGELACION: 'Anulación de congelación',
   CANCELAR: 'Cancelación de membresía',
 };
 // Un código sin etiqueta propia se muestra igual en formato de oración, nunca en mayúsculas.

@@ -23,7 +23,7 @@ const fecha = (valor) => {
 const dinero = (valor) => `$${Number(valor || 0).toFixed(2)}`;
 const estadoTexto = {
   PROGRAMADA: 'Programada', VIGENTE: 'Vigente', FINALIZADA: 'Finalizada',
-  CANCELADA: 'Cancelada', NO_APLICADA: 'No aplicada',
+  CANCELADA: 'Cancelada', NO_APLICADA: 'No aplicada', ANULADA: 'Anulada',
 };
 
 function Indicador({ etiqueta, valor, destacado = false }) {
@@ -117,7 +117,7 @@ export function DialogCongelacionMembresia({
     : (suspension?.dias_previstos ?? datosMovimiento.dias_previstos ?? '—');
   // (dias_previstos viene del servidor con las fechas vigentes de la congelación)
   const finalizada = !esPrevia && !esExito && suspension?.estado === 'FINALIZADA';
-  const cancelada = !esPrevia && !esExito && ['CANCELADA', 'NO_APLICADA'].includes(suspension?.estado);
+  const cancelada = !esPrevia && !esExito && ['CANCELADA', 'NO_APLICADA', 'ANULADA'].includes(suspension?.estado);
   const diasReconocidos = finalizada ? (suspension?.dias_reconocidos ?? '—') : null;
   const fechaOriginal = datos.fecha_fin_original;
   const fechaAjustada = (enDetalle ? suspension?.fecha_fin_ajustada : null) || datos.fecha_fin_ajustada || datos.fecha_fin_propuesta;
@@ -138,18 +138,24 @@ export function DialogCongelacionMembresia({
     .map((m) => {
       const d = leerDetalle(m);
       const que = Number(m.id) === inicioId
-        ? `Se congeló del ${fecha(d.inicio || suspension?.fecha_inicio)} al ${fecha(d.fin_previsto)} (${d.dias_previstos ?? '—'} días)${d.retroactiva ? ', registrada con fecha anterior' : ''}`
+        ? d.tipo === 'SIN_USO'
+          ? `Se congeló sin uso desde el ${fecha(d.periodo_inicio)}; regreso estimado ${fecha(d.regreso_estimado)}`
+          : `Se congeló del ${fecha(d.inicio || suspension?.fecha_inicio)} al ${fecha(d.fin_previsto)} (${d.dias_previstos ?? '—'} días)${d.retroactiva ? ', registrada con fecha anterior' : ''}`
         : m.tipo === 'PRORROGAR_CONGELACION'
           ? (Number(d.dias_adicionales) < 0
             ? `Se acortó: termina el ${fecha(d.fecha_fin_propuesta)} en lugar del ${fecha(d.fecha_fin_anterior)} (${-d.dias_adicionales} días menos)`
             : `Se alargó: termina el ${fecha(d.fecha_fin_propuesta)} en lugar del ${fecha(d.fecha_fin_anterior)} (${d.dias_adicionales} días más)`)
           : m.tipo === 'REACTIVAR'
             ? `Se reactivó el ${fecha(d.fecha_regreso || m.fecha_efectiva)}: ${d.dias_reconocidos ?? '—'} días reconocidos, vence el ${fecha(d.fecha_fin_nueva)}`
+            : m.tipo === 'ANULAR_CONGELACION'
+              ? `Se anuló: el período sigue del ${fecha(d.periodo_inicio)} al ${fecha(d.periodo_fin)} y su cuota volvió a quedar por cobrar`
             : m.tipo === 'CANCELAR_CONGELACION' ? 'Se canceló la congelación programada' : m.tipo;
       return { id: m.id, cuando: m.created_at, quien: m.autor_nombre || 'Sistema (automático)', que, motivo: m.motivo };
     }) : [];
   const resumen = enDetalle && suspension && !cancelada ? (finalizada
     ? `Estuvo congelada del ${fecha(suspension.fecha_inicio)} al ${fecha(suspension.fecha_fin_real)} (${suspension.dias_reconocidos ?? '—'} días)${motivoPrincipal ? ` por ${motivoPrincipal.toLowerCase()}` : ''}. Regresó el ${fecha(suspension.fecha_regreso)} y el contrato pasó a vencer el ${fecha(fechaAjustada)}; el próximo mes empieza y se cobra el ${fecha(masUnDia(fechaAjustada))}.`
+    : suspension.estado === 'VIGENTE' && modalidad === 'SIN_USO'
+      ? `Congelada sin uso desde el ${fecha(inicio)}${motivoPrincipal ? ` por ${motivoPrincipal.toLowerCase()}` : ''}. No se reactiva sola: cuando regrese, usa "Reactivar membresía" y el período empezará ese día.`
     : suspension.estado === 'VIGENTE'
       ? `Congelada desde el ${fecha(inicio)} hasta el ${fecha(fin)} (${dias} días)${motivoPrincipal ? ` por ${motivoPrincipal.toLowerCase()}` : ''}. Se reactiva sola el ${fecha(masUnDia(fin))}, o antes con "Reactivar membresía" si regresa antes. El contrato pasará a vencer el ${fecha(fechaAjustada)} (antes ${fecha(fechaOriginal)}), y el próximo mes empezará y se cobrará el ${fecha(masUnDia(fechaAjustada))}.${Number(financiero?.deuda_emitida) > 0 ? ` La deuda de ${dinero(financiero.deuda_emitida)} se mantiene igual.` : ''}`
       : `Programada del ${fecha(inicio)} al ${fecha(fin)} (${dias} días)${motivoPrincipal ? ` por ${motivoPrincipal.toLowerCase()}` : ''}. Empieza sola en su fecha.`) : null;
@@ -225,7 +231,7 @@ export function DialogCongelacionMembresia({
             </Box>
           </> : <Typography variant="caption" color="text.secondary">
             {cancelada
-              ? 'Solicitud cancelada o no aplicada: los días previstos no generan compensación.'
+              ? suspension?.estado === 'ANULADA' ? 'Congelación anulada: no reconoce días.' : 'Solicitud cancelada o no aplicada: los días previstos no generan compensación.'
               : 'Los días reconocidos se determinarán al finalizar la congelación. No se deben confundir con los previstos.'}
           </Typography>}
         </Box>
@@ -239,7 +245,8 @@ export function DialogCongelacionMembresia({
           destacado={finalizada}/>
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.6, lineHeight: 1.3 }}>
-        {cancelada ? 'La solicitud no modificó la vigencia ni los cobros.'
+        {suspension?.estado === 'ANULADA' ? 'La congelación se anuló: el período conserva sus fechas y su cuota se volvió a emitir.'
+          : cancelada ? 'La solicitud no modificó la vigencia ni los cobros.'
           : finalizada ? 'La vigencia efectiva quedó registrada al reactivar. Los pagos confirmados se conservan.'
             : modalidad === 'SIN_USO'
               ? 'La cuota del período quedó anulada. Al reactivar, el período empieza ese día y la cuota se vuelve a emitir.'
@@ -285,7 +292,7 @@ export function DialogCongelacionMembresia({
           px: 1.3, py: 0.8,
         }}>
           <Typography variant="caption" color="text.secondary">
-            {cancelada ? 'Motivo de cancelación' : 'Justificación de reactivación'}
+            {suspension?.estado === 'ANULADA' ? 'Motivo de la anulación' : cancelada ? 'Motivo de cancelación' : 'Justificación de reactivación'}
           </Typography>
           <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{suspension.motivo_cierre}</Typography>
         </Box>}
