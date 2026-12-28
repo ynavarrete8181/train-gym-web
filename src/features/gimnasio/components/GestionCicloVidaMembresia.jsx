@@ -3,6 +3,7 @@ import { Alert, Box, Button, Chip, CircularProgress, Divider, IconButton, MenuIt
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
@@ -27,7 +28,7 @@ const fechaLocal = () => {
   const valor = (tipo) => partes.find(parte => parte.type === tipo)?.value;
   return [valor('year'), valor('month'), valor('day')].join('-');
 };
-const ETIQUETAS_SUSPENSION = { PROGRAMADA: 'Programada', VIGENTE: 'Vigente', FINALIZADA: 'Finalizada', NO_APLICADA: 'No aplicada', CANCELADA: 'Cancelada' };
+const ETIQUETAS_SUSPENSION = { PROGRAMADA: 'Programada', VIGENTE: 'Vigente', FINALIZADA: 'Finalizada', NO_APLICADA: 'No aplicada', CANCELADA: 'Cancelada', ANULADA: 'Anulada' };
 const OPCIONES_SUSPENSIONES = { sinOrdenar: ['desde', 'hasta'] };
 const MODALIDADES = { TIEMPO: 'Tiempo / vacaciones', FACTURACION: 'Facturación', SIN_USO: 'Sin uso · cuota anulada' };
 const manana = () => {
@@ -92,6 +93,9 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
   // Congelar sin uso: período sin asistencias ni cobros (lo decide Laravel).
   const sinUso = ciclo?.congelacion_sin_uso?.disponible ? ciclo.congelacion_sin_uso : null;
 
+  // Anular una congelación sin uso registrada por error (lo decide Laravel; solo administración).
+  const anulacion = ciclo?.anulacion_sin_uso?.disponible ? ciclo.anulacion_sin_uso : null;
+
   const cargar = useCallback(async () => {
     if (!membresia?.id) return;
     setCargando(true);
@@ -149,6 +153,31 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
         fecha_regreso: fin, motivo: motivo.trim(), motivo_codigo: motivoCodigo,
       });
       setExito(`Contrato congelado desde el ${fechaLegible(r.inicio)}. La cuota ${r.venta_numero} de ${dinero(r.monto)} quedó anulada y ya no aparece como deuda; se volverá a emitir el día que regrese.`);
+      setOperacion(''); setMotivo('');
+      await cargar(); await onActualizado?.();
+    } catch (e) { setError(mensajeError(e)); }
+    finally { setProcesando(false); }
+  };
+
+  const abrirAnulacion = () => {
+    setOperacion('anular'); setMotivo(''); setDetalleSuspension(null); setError(''); setExito('');
+  };
+
+  const anularCongelacion = async () => {
+    if (!anulacion || motivo.trim().length < 8) {
+      setError('Escribe el motivo de la anulación (al menos 8 caracteres).');
+      return;
+    }
+    const confirmado = await confirmarAccion({
+      titulo: 'Anular congelación',
+      texto: `El período vuelve a sus fechas, del ${fechaLegible(anulacion.periodo_inicio)} al ${fechaLegible(anulacion.periodo_fin)}, y su cuota de ${dinero(anulacion.monto)} queda otra vez por cobrar. La congelación queda anulada en el historial.`,
+      textoConfirmar: 'Sí, anular', icono: 'question',
+    });
+    if (!confirmado) return;
+    setProcesando(true); setError(''); setExito('');
+    try {
+      const r = await gimnasioServicio.anularCongelacionSinUso(membresia.id, anulacion.suspension_id, motivo.trim());
+      setExito(`Congelación anulada: el período va del ${fechaLegible(r.periodo_inicio)} al ${fechaLegible(r.periodo_fin)}. La cuota ${r.cuota_emitida} de ${dinero(r.monto)} está en Ventas para cobrarla.`);
       setOperacion(''); setMotivo('');
       await cargar(); await onActualizado?.();
     } catch (e) { setError(mensajeError(e)); }
@@ -349,6 +378,7 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
         return `${fin && actual && fin < actual ? 'Se acorta' : 'Prórroga de'} la congelación de ${membresiaTexto} hasta el ${fin ? fechaLegible(fin) : '—'} por ${nombreMotivoCatalogo()}.`;
       }
       case 'reactivar': return `Reactivación de ${membresiaTexto} el ${fechaLegible(fechaLocal())} por ${nombreMotivoCatalogo()}.`;
+      case 'anular': return `Anulación de la congelación sin uso de ${membresiaTexto}: sí asistió desde el ${fechaLegible(anulacion?.periodo_inicio)}. El período conserva sus fechas y su cuota vuelve a estar por cobrar.`;
       case 'reabrir': return `Reapertura de ${membresiaTexto} por ${nombreMotivoCatalogo()}; se conserva su historial de ventas y cobros.`;
       case 'vigencia': return `Ajuste de vigencia de ${membresiaTexto}: del ${fechaLegible(String(ciclo?.vigencia_inicio_sugerida || '').slice(0, 10))} – ${fechaLegible(String(ciclo?.vigencia_fin || '').slice(0, 10))} pasa a ${vigenciaInicio ? fechaLegible(vigenciaInicio) : '—'} – ${vigenciaFin ? fechaLegible(vigenciaFin) : '—'}.`;
       case 'cancelar': return `Cancelación de ${membresiaTexto} por ${nombreMotivoCatalogo()}${previewCancelacion?.fecha_efectiva ? `, efectiva el ${fechaLegible(previewCancelacion.fecha_efectiva)}` : ''}. Ventas, cobros y deuda se conservan.`;
@@ -462,7 +492,7 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
     estado: (s) => ETIQUETAS_SUSPENSION[s.estado] || s.estado || '',
   }, OPCIONES_SUSPENSIONES);
   const { visibles } = tabla;
-  const mostrarFormulario = ['congelar', 'editar', 'reactivar', 'prorrogar', 'cancelar', 'reabrir', 'vigencia', 'precio'].includes(operacion);
+  const mostrarFormulario = ['congelar', 'editar', 'reactivar', 'anular', 'prorrogar', 'cancelar', 'reabrir', 'vigencia', 'precio'].includes(operacion);
   const esPase = esPaseDiario(membresia);
 
   return <Box sx={integrado ? { width: '100%', minWidth: 0 } : {
@@ -471,7 +501,7 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
     {(!integrado || mostrarFormulario) && <Stack direction="row" gap={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5, width: '100%' }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="subtitle1" fontWeight={800}>
-          {operacion === 'congelar' ? 'Registrar congelación' : operacion === 'editar' ? 'Editar fechas programadas' : operacion === 'reactivar' ? 'Reactivar membresía' : operacion === 'prorrogar' ? 'Cambiar fecha hasta de la congelación' : operacion === 'cancelar' ? 'Cancelar contrato' : operacion === 'reabrir' ? 'Reabrir contrato' : operacion === 'vigencia' ? 'Editar vigencia' : operacion === 'precio' ? 'Cambiar precio del contrato' : 'Gestión del ciclo de vida'}
+          {operacion === 'congelar' ? 'Registrar congelación' : operacion === 'editar' ? 'Editar fechas programadas' : operacion === 'reactivar' ? 'Reactivar membresía' : operacion === 'anular' ? 'Anular congelación' : operacion === 'prorrogar' ? 'Cambiar fecha hasta de la congelación' : operacion === 'cancelar' ? 'Cancelar contrato' : operacion === 'reabrir' ? 'Reabrir contrato' : operacion === 'vigencia' ? 'Editar vigencia' : operacion === 'precio' ? 'Cambiar precio del contrato' : 'Gestión del ciclo de vida'}
         </Typography>
       </Box>
       {!integrado && <Box sx={{ ml: 'auto', flexShrink: 0 }}>
@@ -547,8 +577,9 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
             }}>Añadir</Button>}
         />
         {sinUso && <Alert severity="info" sx={{ mb: 1.5 }}>
-          No ha asistido desde el {fechaLegible(sinUso.periodo_inicio)} y su cuota de {dinero(sinUso.monto)} no tiene cobros:
-          puedes <strong>congelarlo sin uso</strong> con "Añadir". La cuota se anula y se vuelve a emitir cuando regrese.
+          No tiene ingresos registrados desde el {fechaLegible(sinUso.periodo_inicio)} y su cuota de {dinero(sinUso.monto)} no tiene cobros.
+          Si confirmas que no ha venido, puedes <strong>congelarlo sin uso</strong> con "Añadir": la cuota se anula y se vuelve a emitir
+          cuando regrese. Si sí ha venido, no lo congeles: cobra la cuota.
         </Alert>}
         {estado === 'ACTIVA' && tienePendiente && <Alert severity="info" sx={{ mb: 1.5 }}>
           Existe una congelación programada. No es posible registrar otra hasta que finalice o se resuelva la actual.
@@ -596,6 +627,14 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
                     </span>
                   </Tooltip>
                 )}
+                {Number(anulacion?.suspension_id) === Number(s.id) && (
+                  <Tooltip title="Anular congelación (se registró por error)">
+                    <span><IconButton size="small" aria-label="Anular congelación"
+                      sx={{ ...dbanuStyles.actionEdit, mr: 0 }} disabled={procesando} onClick={abrirAnulacion}>
+                      <UndoOutlinedIcon fontSize="small"/>
+                    </IconButton></span>
+                  </Tooltip>
+                )}
                 {s.estado === 'VIGENTE' && s.tipo === 'TIEMPO' && (
                   <Tooltip title="Cambiar fecha hasta (alargar o acortar)">
                     <span><IconButton size="small" aria-label="Prorrogar congelación"
@@ -615,6 +654,11 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
           </TableBody>
         </TablaGestion>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
+        {anulacion && <Button variant="outlined"
+          sx={{ width: 'auto', flex: '0 0 auto', textTransform: 'none', fontWeight: 800 }}
+          onClick={abrirAnulacion}>
+          Anular congelación
+        </Button>}
         {puedeReactivar && <Box>
           <Button variant="outlined"
             sx={{ width: 'auto', flex: '0 0 auto', textTransform: 'none', fontWeight: 800 }}
@@ -749,6 +793,30 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
           <BotonGuardar texto="Guardar" guardando={procesando}
             disabled={!motivoCodigo || motivo.trim().length < 8}
             onClick={reactivar}/>
+        </Box>
+      </Box>}
+      {operacion === 'anular' && anulacion && <Box>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Úsalo si se congeló por error y el deportista sí asistió. Si recién regresa, usa "Reactivar membresía".
+        </Alert>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', md: 'repeat(4,minmax(0,1fr))' }, gap: 1.25, mb: 2 }}>
+          {[
+            [`Período ${anulacion.numero_periodo}`, `${fechaLegible(anulacion.periodo_inicio)} – ${fechaLegible(anulacion.periodo_fin)}`],
+            ['Vencimiento del contrato', fechaLegible(anulacion.fecha_fin)],
+            ['Cuota por cobrar', dinero(anulacion.monto)],
+            ['Vencimiento de la cuota', fechaLegible(anulacion.vencimiento_cuota)],
+          ].map(([label, value]) => <Box key={label} sx={{ p: 1.25, minWidth: 0, borderRadius: 1.5, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="caption" color="text.secondary">{label}</Typography>
+            <Typography variant="body2" fontWeight={900} sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+          </Box>)}
+        </Box>
+        <TextField multiline minRows={2} size="small" fullWidth required label="Motivo de la anulación"
+          value={motivo} onChange={e => escribirMotivo(e.target.value)}
+          helperText="La venta anterior sigue anulada y se crea una nueva. La congelación queda en el historial."/>
+        <Box sx={{ ...dbanuStyles.formActions, px: 0, pb: 0, mt: 2 }}>
+          <BotonCancelar disabled={procesando} onClick={() => { setOperacion(''); setError(''); }}/>
+          <BotonGuardar texto="Anular congelación" guardando={procesando}
+            disabled={motivo.trim().length < 8} onClick={anularCongelacion}/>
         </Box>
       </Box>}
       {operacion === 'prorrogar' && <Box>
