@@ -280,7 +280,7 @@ export function VentasPage() {
                 variant="outlined"
                 startIcon={<GroupsOutlinedIcon />}
                 onClick={() => setCobroConjunto(true)}
-                disabled={!turnoActual?.id || cuentasAbiertas.length < 2}
+                disabled={!turnoActual?.id}
                 title={!turnoActual?.id ? 'Necesitas un turno de caja propio para cobrar.' : 'Un solo pago para cuentas de varios clientes (pareja, familia, amigos).'}
                 sx={{
                   minWidth: 160, height: 40, flexShrink: 0, px: 1.6, py: 0,
