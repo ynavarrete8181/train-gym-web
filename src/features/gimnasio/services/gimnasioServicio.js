@@ -270,6 +270,10 @@ export const gimnasioServicio = {
     const { data } = await api.post(`/base/gimnasio/membresias/${id}/congelacion-sin-uso`, payload);
     return data.datos;
   },
+  anularCongelacionSinUso: async (id, suspensionId, motivo) => {
+    const { data } = await api.post(`/base/gimnasio/membresias/${id}/congelacion-sin-uso/${suspensionId}/anular`, { motivo });
+    return data.datos;
+  },
   congelarMembresia: async (id, payload) => {
     const { data } = await api.post(`/base/gimnasio/membresias/${id}/congelacion`, payload);
     return data.datos;
