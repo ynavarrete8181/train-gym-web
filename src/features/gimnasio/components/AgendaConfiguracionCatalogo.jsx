@@ -4,17 +4,16 @@ import CoffeeOutlinedIcon from '@mui/icons-material/CoffeeOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import { Box, Button, IconButton, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { FilterHeaderCell } from '../../../components/tables/FilterHeaderCell.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 
@@ -101,13 +100,9 @@ export function AgendaConfiguracionCatalogo({ tipo }) {
   if(vista==='formulario'){
     return <Box className="page-wrapper">
       <PageHeader titulo={`${form.id?'Editar':'Nueva'} ${tipo==='jornadas'?'Jornada':'Receso'}`} descripcion={cfg.descripcion} icono={cfg.icono} acciones={<BotonVolver onClick={()=>setVista('lista')}/>}/>
-      <Paper className="page-content-container" elevation={0} sx={{mt:2}}>
-        <Box sx={formStyles.seccion}>
-          <Typography sx={formStyles.modalSeccionTitulo}>Configuración</Typography>
-          {tipo==='jornadas' ? <FormularioJornada form={form} setForm={setForm}/> : <FormularioReceso form={form} setForm={setForm}/>}
-        </Box>
-        <AccionesFormulario onGuardar={guardar} onCancelar={()=>setVista('lista')}/>
-      </Paper>
+      <PanelFormulario titulo="Configuración" onGuardar={guardar} onCancelar={()=>setVista('lista')}>
+        {tipo==='jornadas' ? <FormularioJornada form={form} setForm={setForm}/> : <FormularioReceso form={form} setForm={setForm}/>}
+      </PanelFormulario>
       <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={()=>setNotificacion(a=>({...a,mensaje:''}))}/>
     </Box>;
   }

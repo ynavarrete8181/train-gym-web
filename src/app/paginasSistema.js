@@ -48,6 +48,7 @@ const nombresPaginas = {
   ExcepcionesHorarioPage: 'Excepciones de horario',
   ReservasDiaPage: 'Reservas del Día',
   EjerciciosEntrenamientoPage: 'Ejercicios',
+  PlanificacionPage: 'Planificación',
   PlanesEntrenamientoPage: 'Planes de entrenamiento',
   RutinasPage: 'Rutinas',
   RegistrosRmPage: 'Registros RM',

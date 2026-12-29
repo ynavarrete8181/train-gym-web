@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
-import { Alert, Autocomplete, Box, MenuItem, Paper, TextField, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
+import { Alert, Autocomplete, Box, MenuItem, TextField, } from '@mui/material';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
-import { formStyles } from '../../../styles/formStyles.js';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 
@@ -149,67 +148,63 @@ export function FormularioReservaRecepcion({ onVolver, onGuardado }) {
         icono={<EventAvailableOutlinedIcon />}
         acciones={<BotonVolver onClick={onVolver} />}
       />
-      <Paper className="page-content-container" elevation={0} sx={{ mt: 2 }}>
-        <Box sx={formStyles.seccion}>
-          <Typography sx={formStyles.modalSeccionTitulo}>Datos de la reserva</Typography>
-          <Box sx={grid}>
-            <Autocomplete
-              sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
-              options={clientes}
-              value={cliente}
-              onChange={(_e, v) => setCliente(v)}
-              inputValue={texto}
-              onInputChange={(_e, v) => setTexto(v)}
-              filterOptions={(x) => x}
-              isOptionEqualToValue={(a, b) => a.id === b.id}
-              getOptionLabel={(o) => `${o.name || o.usuario_nombre || 'Cliente'} · ${o.cedula || o.codigo_deportista || ''}`}
-              noOptionsText={texto.trim().length < 2 ? 'Escriba al menos 2 letras del nombre o la cédula' : 'Sin resultados'}
-              loading={buscando}
-              loadingText="Buscando…"
-              renderInput={(params) => (
-                <TextField {...params} label="Cliente" required size="small" helperText="Busque por nombre, cédula o código" />
-              )}
-            />
-            <TextField label="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: hoyEcuador() } }} />
-            <TextField select label="Sede" value={sedeId} onChange={(e) => setSedeId(e.target.value)} required size="small">
-              {sedes.map((s) => <MenuItem key={s.id_sede || s.id} value={String(s.id_sede || s.id)}>{s.sede || s.nombre}</MenuItem>)}
-            </TextField>
+      <PanelFormulario titulo="Datos de la reserva" onGuardar={guardar} onCancelar={onVolver} guardando={guardando}>
+        <Box sx={grid}>
+          <Autocomplete
+            sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
+            options={clientes}
+            value={cliente}
+            onChange={(_e, v) => setCliente(v)}
+            inputValue={texto}
+            onInputChange={(_e, v) => setTexto(v)}
+            filterOptions={(x) => x}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            getOptionLabel={(o) => `${o.name || o.usuario_nombre || 'Cliente'} · ${o.cedula || o.codigo_deportista || ''}`}
+            noOptionsText={texto.trim().length < 2 ? 'Escriba al menos 2 letras del nombre o la cédula' : 'Sin resultados'}
+            loading={buscando}
+            loadingText="Buscando…"
+            renderInput={(params) => (
+              <TextField {...params} label="Cliente" required size="small" helperText="Busque por nombre, cédula o código" />
+            )}
+          />
+          <TextField label="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: hoyEcuador() } }} />
+          <TextField select label="Sede" value={sedeId} onChange={(e) => setSedeId(e.target.value)} required size="small">
+            {sedes.map((s) => <MenuItem key={s.id_sede || s.id} value={String(s.id_sede || s.id)}>{s.sede || s.nombre}</MenuItem>)}
+          </TextField>
+          <TextField
+            select
+            label="Turno"
+            value={turnoId}
+            onChange={(e) => setTurnoId(e.target.value)}
+            required
+            size="small"
+            sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
+            helperText={sedeId && fecha && !turnos.length ? 'No hay horarios de clases ese día en esta sede (Servicios y Agenda → Horarios de clases).' : ' '}
+          >
+            {turnos.map((t) => (
+              <MenuItem key={t.id} value={String(t.id)} disabled={t.disponibles <= 0 && !motivoRequerido}>
+                {`${h(t.hora_inicio)}–${h(t.hora_fin)} · ${t.servicio_nombre}${t.entrenador_nombre ? ` · ${t.entrenador_nombre}` : ''} · ${t.disponibles > 0 ? `${t.disponibles} cupos` : 'lleno'}`}
+              </MenuItem>
+            ))}
+          </TextField>
+          {aviso ? <Alert severity={aviso.tipo} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}>{aviso.texto}</Alert> : null}
+          {motivoRequerido ? (
             <TextField
-              select
-              label="Turno"
-              value={turnoId}
-              onChange={(e) => setTurnoId(e.target.value)}
+              label="Motivo de la excepción"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
               required
               size="small"
-              sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }}
-              helperText={sedeId && fecha && !turnos.length ? 'No hay horarios de clases ese día en esta sede (Servicios y Agenda → Horarios de clases).' : ' '}
-            >
-              {turnos.map((t) => (
-                <MenuItem key={t.id} value={String(t.id)} disabled={t.disponibles <= 0 && !motivoRequerido}>
-                  {`${h(t.hora_inicio)}–${h(t.hora_fin)} · ${t.servicio_nombre}${t.entrenador_nombre ? ` · ${t.entrenador_nombre}` : ''} · ${t.disponibles > 0 ? `${t.disponibles} cupos` : 'lleno'}`}
-                </MenuItem>
-              ))}
-            </TextField>
-            {aviso ? <Alert severity={aviso.tipo} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}>{aviso.texto}</Alert> : null}
-            {motivoRequerido ? (
-              <TextField
-                label="Motivo de la excepción"
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                required
-                size="small"
-                multiline
-                minRows={2}
-                error={!motivo.trim()}
-                helperText={motivoRequerido}
-                sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}
-              />
-            ) : null}
-            {error ? <Alert severity="error" sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}>{error}</Alert> : null}
-          </Box>
+              multiline
+              minRows={2}
+              error={!motivo.trim()}
+              helperText={motivoRequerido}
+              sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}
+            />
+          ) : null}
+          {error ? <Alert severity="error" sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }}>{error}</Alert> : null}
         </Box>
-        <AccionesFormulario onGuardar={guardar} onCancelar={onVolver} guardando={guardando} />
-      </Paper>
+      </PanelFormulario>
     </Box>
   );
 }

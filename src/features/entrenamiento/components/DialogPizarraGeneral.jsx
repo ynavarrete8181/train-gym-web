@@ -17,8 +17,8 @@ import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 const filaVacia = () => ({ ejercicio_id: '', bloque: '', series: 3, repeticiones: '', tiempo_segundos: '', descanso_segundos: 60, indicaciones: '' });
 
 /**
- * Pizarra del día (una por sede y fecha): la rutina común que ven en la app
- * los clientes sin plan propio, sobre todo los pases diarios.
+ * Pizarra escrita a mano para un solo día (una por sede y fecha). Se ve en la TV
+ * y en la app junto a las rutinas que publica quien planifica.
  */
 export function DialogPizarraGeneral({ sede, fecha, actual, onCerrar, onGuardada }) {
   const [ejercicios, setEjercicios] = useState([]);
@@ -99,8 +99,8 @@ export function DialogPizarraGeneral({ sede, fecha, actual, onCerrar, onGuardada
         <SportsGymnasticsOutlinedIcon />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="h6" fontWeight={850} sx={{ fontSize: { xs: 16, sm: 18 } }}>{actual?.pizarra ? 'Editar pizarra del día' : 'Publicar pizarra del día'}</Typography>
-        <Typography variant="caption" color="text.secondary">{fecha} · la ven en la app los clientes sin plan propio que tienen pase o membresía hoy</Typography>
+        <Typography variant="h6" fontWeight={850} sx={{ fontSize: { xs: 16, sm: 18 } }}>{actual?.pizarra ? 'Editar la pizarra del día' : 'Escribir la pizarra del día'}</Typography>
+        <Typography variant="caption" color="text.secondary">{fecha} · solo para este día; se suma a las rutinas publicadas</Typography>
       </Box>
     </DialogTitle>
     <Divider />

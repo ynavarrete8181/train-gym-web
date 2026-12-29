@@ -3,7 +3,10 @@ import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import ArrowDownwardOutlinedIcon from '@mui/icons-material/ArrowDownwardOutlined';
 import ArrowUpwardOutlinedIcon from '@mui/icons-material/ArrowUpwardOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import FormatListNumberedOutlinedIcon from '@mui/icons-material/FormatListNumberedOutlined';
+import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
 import TvOutlinedIcon from '@mui/icons-material/TvOutlined';
 import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
 import {
@@ -16,20 +19,33 @@ import { NotificacionSnackbar } from '../../../components/common/NotificacionSna
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
 import { entrenamientoServicio } from '../services/entrenamientoServicio.js';
 import { abrirPizarraTv } from '../services/pizarraTv.js';
+import { aTransferencias, transferenciasParaGuardar, transferenciaVacia } from '../utils/transferencias.js';
+import { TransferenciasFila } from './TransferenciasFila.jsx';
 
 export const DIAS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
-const DIA_CORTO = { LUNES: 'Lun', MARTES: 'Mar', MIERCOLES: 'Mié', JUEVES: 'Jue', VIERNES: 'Vie', SABADO: 'Sáb', DOMINGO: 'Dom' };
+export const DIA_CORTO = { LUNES: 'Lun', MARTES: 'Mar', MIERCOLES: 'Mié', JUEVES: 'Jue', VIERNES: 'Vie', SABADO: 'Sáb', DOMINGO: 'Dom' };
 const DIA_LARGO = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', DOMINGO: 'Domingo' };
 const CARGAS = { LIBRE: 'Libre', KG: 'Kg', PORCENTAJE_RM: '% RM', RPE: 'RPE' };
 const SEMANAS_POR_MES = 4;
 export const SEXOS = { FEMENINO: 'Mujer', MASCULINO: 'Hombre' };
 
-const filaVacia = () => ({ id: null, ejercicio_id: '', bloque: '', series: 3, repeticiones: '', tipo_carga: 'LIBRE', carga_objetivo: '', descanso_segundos: 60, notas: '' });
+const filaVacia = () => ({ id: null, ejercicio_id: '', bloque: '', series: 3, repeticiones: '', tipo_carga: 'LIBRE', carga_objetivo: '', descanso_segundos: 60, notas: '', detalle: null, transferencias: [] });
 const aFila = (r) => ({
   id: r.id, ejercicio_id: r.ejercicio_id, bloque: r.bloque || '', series: r.series, repeticiones: r.repeticiones || '',
   tipo_carga: r.tipo_carga || 'LIBRE', carga_objetivo: r.carga_objetivo == null ? '' : Number(r.carga_objetivo),
   descanso_segundos: r.descanso_segundos ?? '', notas: r.notas || '',
+  // Solo viene cuando alguna serie es distinta (60 % × 7, 70 % × 5, 80 % × 3).
+  detalle: r.series_detalle ? r.series_detalle.map((s) => ({ repeticiones: s.repeticiones || '', carga: s.carga ?? '' })) : null,
+  transferencias: aTransferencias(r.transferencias),
 });
+const etiquetaCarga = (tipo) => (tipo === 'PORCENTAJE_RM' ? '%' : tipo === 'RPE' ? '1-10' : tipo === 'KG' ? 'Kg' : 'Valor');
+const MAX_SERIES = 20;
+/** Pasa la fila a series sueltas; «12, 10, 8» con 3 series se reparte una repetición por serie. */
+const aDetalle = (f) => {
+  const n = Math.min(MAX_SERIES, Math.max(1, Number(f.series) || 1));
+  const partes = String(f.repeticiones || '').split(',').map((x) => x.trim());
+  return Array.from({ length: n }, (_, i) => ({ repeticiones: partes.length === n ? partes[i] : f.repeticiones, carga: f.carga_objetivo }));
+};
 const mesDe = (semana) => Math.ceil(semana / SEMANAS_POR_MES);
 const mensajeDe = (error, generico) => {
   const datos = error?.response?.data || {};
@@ -83,7 +99,14 @@ export function ArmarRutina({ planId, onVolver }) {
   const mesActual = mesDe(semana);
   const semanasDelMes = Array.from({ length: SEMANAS_POR_MES }, (_, i) => (mesActual - 1) * SEMANAS_POR_MES + i + 1);
 
-  const cambiarFila = (i, campo, valor) => setFilas((a) => a.map((f, j) => (j === i ? { ...f, [campo]: valor, ...(campo === 'tipo_carga' && valor === 'LIBRE' ? { carga_objetivo: '' } : {}) } : f)));
+  const cambiarFila = (i, campo, valor) => setFilas((a) => a.map((f, j) => (j === i ? { ...f, [campo]: valor, ...(campo === 'tipo_carga' && valor === 'LIBRE' ? { carga_objetivo: '', detalle: f.detalle?.map((s) => ({ ...s, carga: '' })) || null } : {}) } : f)));
+  const cambiarSerie = (i, n, campo, valor) => cambiarFila(i, 'detalle', filas[i].detalle.map((s, j) => (j === n ? { ...s, [campo]: valor } : s)));
+  // Al volver a «todas iguales» manda la primera serie.
+  const alternarDetalle = (i) => setFilas((a) => a.map((f, j) => {
+    if (j !== i) return f;
+    if (!f.detalle) return { ...f, detalle: aDetalle(f) };
+    return { ...f, detalle: null, series: f.detalle.length, repeticiones: f.detalle[0].repeticiones, carga_objetivo: f.detalle[0].carga };
+  }));
   const mover = (i, paso) => setFilas((a) => {
     const c = [...a]; const d = i + paso;
     if (d < 0 || d >= c.length) return a;
@@ -94,15 +117,18 @@ export function ArmarRutina({ planId, onVolver }) {
   const guardar = async () => {
     const validas = filas.filter((f) => f.ejercicio_id);
     if (validas.length !== filas.length) { setAviso({ mensaje: 'Elige el ejercicio de cada fila o quita las filas vacías.', tipo: 'warning' }); return; }
+    if (validas.some((f) => f.transferencias.some((t) => !t.ejercicio_id || !String(t.cantidad).trim()))) { setAviso({ mensaje: 'Completa el ejercicio y la cantidad de cada transferencia, o quítala.', tipo: 'warning' }); return; }
     setGuardando(true);
     try {
       const r = await entrenamientoServicio.guardarDiaRutina(planId, {
         semana, dia,
         ejercicios: validas.map((f) => ({
-          id: f.id, ejercicio_id: Number(f.ejercicio_id), bloque: f.bloque || null, series: Number(f.series) || 1,
+          id: f.id, ejercicio_id: Number(f.ejercicio_id), bloque: f.bloque || null, series: f.detalle ? f.detalle.length : Number(f.series) || 1,
           repeticiones: f.repeticiones ? String(f.repeticiones) : null, tipo_carga: f.tipo_carga,
           carga_objetivo: f.tipo_carga !== 'LIBRE' && f.carga_objetivo !== '' ? Number(f.carga_objetivo) : null,
           descanso_segundos: f.descanso_segundos !== '' ? Number(f.descanso_segundos) : null, notas: f.notas || null,
+          series_detalle: f.detalle ? f.detalle.map((s) => ({ repeticiones: s.repeticiones ? String(s.repeticiones) : null, carga: f.tipo_carga !== 'LIBRE' && s.carga !== '' ? Number(s.carga) : null })) : null,
+          transferencias: transferenciasParaGuardar(f.transferencias),
         })),
       });
       aplicar(r.datos);
@@ -136,8 +162,8 @@ export function ArmarRutina({ planId, onVolver }) {
   };
 
   const descripcion = plan ? (plan.es_modelo
-    ? `Rutina modelo · ${plan.membresia_plan_nombre || ''} · ${SEXOS[plan.genero] || 'Mujeres y hombres'}`
-    : `${plan.cliente_nombre || 'Cliente'} · desde ${String(plan.fecha_inicio || '').slice(0, 10)}`) : '';
+    ? `Rutina modelo · ${[plan.sistema, plan.membresia_plan_nombre].filter(Boolean).join(' · ')} · ${SEXOS[plan.genero] || 'Mujeres y hombres'}`
+    : `${[plan.cliente_nombre || 'Cliente', plan.sistema].filter(Boolean).join(' · ')} · desde ${String(plan.fecha_inicio || '').slice(0, 10)}`) : '';
   const ejercicioDe = (id) => ejercicios.find((e) => Number(e.id) === Number(id)) || null;
   const chip = (activo) => ({ fontWeight: 800, ...(activo ? {} : { bgcolor: 'white' }) });
 
@@ -183,38 +209,59 @@ export function ArmarRutina({ planId, onVolver }) {
               onClick={() => setCopia({ modo: 'dia', desde: semana, hasta: semana, dias: [] })}>Copiar día a…</Button>
             <Button variant="outlined" size="small" startIcon={<ContentCopyOutlinedIcon />} disabled={!conteo[`s${semana}`] || cambiado}
               onClick={() => setCopia({ modo: 'semana', desde: semana + 1, hasta: Math.min(52, semana + 3), incremento: '' })}>Copiar semana a…</Button>
-            {/* La TV muestra lo guardado: con cambios pendientes primero hay que guardar. */}
-            <Tooltip title={cambiado ? 'Guarda el día para verlo en la pizarra' : 'Abre este día en la vista TV, en otra ventana'}>
+            {/* Solo las rutinas modelo: un plan personal no se muestra en la TV. La TV muestra lo guardado: con cambios pendientes primero hay que guardar. */}
+            {plan?.es_modelo ? <Tooltip title={cambiado ? 'Guarda el día para verlo en la pizarra' : 'Abre este día en la vista TV, en otra ventana'}>
               <span><Button variant="contained" color="warning" size="small" startIcon={<TvOutlinedIcon />} disabled={cambiado || !delDia.length}
                 onClick={() => abrirPizarraTv({ modo: 'plan', plan_id: planId, semana, dia })}>Abrir pizarra</Button></span>
-            </Tooltip>
+            </Tooltip> : null}
           </Stack>
         </Stack>
 
         <Stack spacing={1}>
           {filas.map((fila, i) => (
             <Box key={fila.id || `n${i}`} sx={{ display: 'grid', gap: 1, alignItems: 'center', p: 1, borderRadius: 1.5, bgcolor: '#f8fafc',
-              gridTemplateColumns: { xs: '1fr', lg: '24px minmax(200px, 2.2fr) 1fr 70px 100px 100px 90px 90px 1.4fr 96px' } }}>
+              gridTemplateColumns: { xs: '1fr', lg: '24px minmax(180px, 2.2fr) minmax(88px, 1fr) 66px 90px 96px 78px 78px minmax(88px, 1.4fr) 160px' } }}>
               <Typography fontWeight={900} color="text.secondary">{i + 1}</Typography>
               <Autocomplete size="small" options={ejercicios} value={ejercicioDe(fila.ejercicio_id)} groupBy={(e) => e.grupo_muscular || 'Otros'}
                 getOptionLabel={(e) => e?.nombre || ''} isOptionEqualToValue={(a, b) => Number(a.id) === Number(b.id)}
                 onChange={(_, valor) => cambiarFila(i, 'ejercicio_id', valor?.id || '')}
                 renderInput={(params) => <TextField {...params} label="Ejercicio" />} />
               <TextField size="small" label="Bloque" placeholder="Fuerza" value={fila.bloque} onChange={(e) => cambiarFila(i, 'bloque', e.target.value)} />
-              <TextField size="small" type="number" label="Series" value={fila.series} onChange={(e) => cambiarFila(i, 'series', e.target.value)} slotProps={{ htmlInput: { min: 1, max: 20 } }} />
-              <TextField size="small" label="Reps" placeholder="8-12" value={fila.repeticiones} onChange={(e) => cambiarFila(i, 'repeticiones', e.target.value)} />
+              <TextField size="small" type="number" label="Series" value={fila.detalle ? fila.detalle.length : fila.series} disabled={Boolean(fila.detalle)} onChange={(e) => cambiarFila(i, 'series', e.target.value)} slotProps={{ htmlInput: { min: 1, max: 20 } }} />
+              <TextField size="small" label="Reps" placeholder="8-12" value={fila.detalle ? 'Por serie' : fila.repeticiones} disabled={Boolean(fila.detalle)} onChange={(e) => cambiarFila(i, 'repeticiones', e.target.value)} />
               <TextField select size="small" label="Carga" value={fila.tipo_carga} onChange={(e) => cambiarFila(i, 'tipo_carga', e.target.value)}>
                 {Object.entries(CARGAS).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
               </TextField>
-              <TextField size="small" type="number" label={fila.tipo_carga === 'PORCENTAJE_RM' ? '%' : fila.tipo_carga === 'RPE' ? '1-10' : 'Valor'} value={fila.carga_objetivo}
-                disabled={fila.tipo_carga === 'LIBRE'} onChange={(e) => cambiarFila(i, 'carga_objetivo', e.target.value)} />
+              <TextField size="small" type="number" label={etiquetaCarga(fila.tipo_carga)} value={fila.detalle ? '' : fila.carga_objetivo}
+                disabled={fila.tipo_carga === 'LIBRE' || Boolean(fila.detalle)} onChange={(e) => cambiarFila(i, 'carga_objetivo', e.target.value)} />
               <TextField size="small" type="number" label="Desc. (s)" value={fila.descanso_segundos} onChange={(e) => cambiarFila(i, 'descanso_segundos', e.target.value)} />
               <TextField size="small" label="Notas" value={fila.notas} onChange={(e) => cambiarFila(i, 'notas', e.target.value)} />
               <Stack direction="row">
+                <Tooltip title={fila.detalle ? 'Volver a todas las series iguales' : 'Repeticiones y carga por serie'}>
+                  <IconButton size="small" color={fila.detalle ? 'warning' : 'default'} aria-label="Repeticiones y carga por serie" onClick={() => alternarDetalle(i)}><FormatListNumberedOutlinedIcon fontSize="small" /></IconButton>
+                </Tooltip>
+                <Tooltip title={fila.transferencias.length ? 'Quitar las transferencias' : 'Agregar transferencia (ej.: 6 saltos al cajón)'}>
+                  <IconButton size="small" color={fila.transferencias.length ? 'warning' : 'default'} aria-label="Transferencia" onClick={() => cambiarFila(i, 'transferencias', fila.transferencias.length ? [] : [transferenciaVacia()])}><SwapHorizOutlinedIcon fontSize="small" /></IconButton>
+                </Tooltip>
                 <Tooltip title="Subir"><span><IconButton size="small" onClick={() => mover(i, -1)} disabled={i === 0}><ArrowUpwardOutlinedIcon fontSize="small" /></IconButton></span></Tooltip>
                 <Tooltip title="Bajar"><span><IconButton size="small" onClick={() => mover(i, 1)} disabled={i === filas.length - 1}><ArrowDownwardOutlinedIcon fontSize="small" /></IconButton></span></Tooltip>
                 <Tooltip title="Quitar"><IconButton size="small" onClick={() => setFilas(filas.filter((_, j) => j !== i))}><DeleteOutlineOutlinedIcon fontSize="small" /></IconButton></Tooltip>
               </Stack>
+              {fila.detalle ? <Stack direction="row" sx={{ gridColumn: '1 / -1', flexWrap: 'wrap', gap: 1, alignItems: 'center', pl: { lg: 4 } }}>
+                {fila.detalle.map((serie, n) => (
+                  <Stack key={n} direction="row" sx={{ gap: 0.5, alignItems: 'center', p: 0.75, border: '1px solid #e2e8f0', borderRadius: 1.5, bgcolor: 'white' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 900, color: 'text.secondary', px: 0.5 }}>S{n + 1}</Typography>
+                    <TextField size="small" label="Reps" value={serie.repeticiones} onChange={(e) => cambiarSerie(i, n, 'repeticiones', e.target.value)} sx={{ width: 84 }} />
+                    {fila.tipo_carga !== 'LIBRE' ? <TextField size="small" type="number" label={etiquetaCarga(fila.tipo_carga)} value={serie.carga} onChange={(e) => cambiarSerie(i, n, 'carga', e.target.value)} sx={{ width: 84 }} /> : null}
+                    <IconButton size="small" aria-label={`Quitar serie ${n + 1}`} disabled={fila.detalle.length === 1} onClick={() => cambiarFila(i, 'detalle', fila.detalle.filter((_, j) => j !== n))}><CloseOutlinedIcon sx={{ fontSize: 16 }} /></IconButton>
+                  </Stack>
+                ))}
+                <Button size="small" startIcon={<AddOutlinedIcon />} disabled={fila.detalle.length >= MAX_SERIES} onClick={() => cambiarFila(i, 'detalle', [...fila.detalle, { ...fila.detalle[fila.detalle.length - 1] }])}>Serie</Button>
+              </Stack> : null}
+              {fila.transferencias.length ? <TransferenciasFila transferencias={fila.transferencias} ejercicios={ejercicios} onCambiar={(lista) => cambiarFila(i, 'transferencias', lista)} /> : null}
+              {fila.tipo_carga === 'PORCENTAJE_RM' && ejercicioDe(fila.ejercicio_id)?.mide_rm === false ? <Typography variant="caption" color="warning.main" sx={{ gridColumn: '1 / -1', pl: { lg: 4 } }}>
+                A este ejercicio no se le toma RM: el deportista verá el porcentaje, pero no los kilos.
+              </Typography> : null}
             </Box>
           ))}
         </Stack>

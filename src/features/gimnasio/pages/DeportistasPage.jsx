@@ -41,6 +41,7 @@ import { InformeProgresoDeportista } from '../components/InformeProgresoDeportis
 import { PruebasRendimientoDeportista } from '../../entrenamiento/components/PruebasRendimientoDeportista.jsx';
 import { AsignacionesClienteTable } from '../components/AsignacionesClienteTable.jsx';
 import { confirmarAccion } from '../../../utils/confirmacion.js';
+import { AYUDA_RM, calcularRm, TIPOS_RM, TIPOS_RM_CORTOS, tipoRmEditable } from '../../entrenamiento/utils/rm.js';
 import { entrenamientoServicio } from '../../entrenamiento/services/entrenamientoServicio.js';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { uiTokens } from '../../../styles/uiTokens.js';
@@ -326,7 +327,6 @@ const fechaPlan = (valor) => (valor ? new Date(`${valor}T00:00:00`).toLocaleDate
 
 const DIAS_SEMANA = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'];
 const TIPOS_CARGA = ['LIBRE', 'KG', 'PORCENTAJE_RM', 'RPE'];
-const TIPOS_RM = ['DIRECTO', 'ESTIMADO'];
 
 const getInitialRutina = () => ({
   id: null,
@@ -2823,6 +2823,7 @@ export function DeportistasPage() {
   const handleEditarRm = (r) => {
     setRmForm({
       ...r,
+      tipo_registro: tipoRmEditable(r.tipo_registro),
       fecha_registro: limpiarFechaRm(r.fecha_registro),
     });
   };
@@ -2839,7 +2840,7 @@ export function DeportistasPage() {
         cliente_id: formData.id,
         peso: Number(rmForm.peso),
         rm_estimado: undefined,
-        repeticiones: rmForm.repeticiones ? Number(rmForm.repeticiones) : null,
+        repeticiones: rmForm.tipo_registro === 'ESTIMADO' && rmForm.repeticiones ? Number(rmForm.repeticiones) : null,
       };
       if (payload.repeticiones === null) delete payload.repeticiones;
       if (!payload.observaciones) delete payload.observaciones;
@@ -3023,15 +3024,15 @@ export function DeportistasPage() {
             ))}
           </TextField>
           <TextField select label="Tipo registro" name="tipo_registro" value={rmForm.tipo_registro || 'ESTIMADO'} onChange={handleRmChange} required size="small">
-            {TIPOS_RM.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+            {Object.entries(TIPOS_RM).map(([valor, etiqueta]) => <MenuItem key={valor} value={valor}>{etiqueta}</MenuItem>)}
           </TextField>
           <TextField label="Fecha de registro" name="fecha_registro" type="date" value={rmForm.fecha_registro || ''} onChange={handleRmChange} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
           <TextField label="Peso" name="peso" type="number" value={rmForm.peso || ''} onChange={handleRmChange} required size="small" />
-          <TextField label="Repeticiones" name="repeticiones" type="number" value={rmForm.tipo_registro === 'DIRECTO' ? 1 : rmForm.repeticiones || ''} onChange={handleRmChange} size="small"
-            disabled={rmForm.tipo_registro === 'DIRECTO'} required={rmForm.tipo_registro === 'ESTIMADO'}
-            slotProps={{ htmlInput: { min: 1, max: 10 } }} helperText={rmForm.tipo_registro === 'ESTIMADO' ? '1 a 10 repeticiones · fórmula Epley' : 'Una repetición máxima real'} />
+          <TextField label="Repeticiones" name="repeticiones" type="number" value={rmForm.tipo_registro === 'DIRECTO' ? 1 : rmForm.tipo_registro === 'INICIAL' ? '' : rmForm.repeticiones || ''} onChange={handleRmChange} size="small"
+            disabled={rmForm.tipo_registro !== 'ESTIMADO'} required={rmForm.tipo_registro === 'ESTIMADO'}
+            slotProps={{ htmlInput: { min: 1, max: 10 } }} helperText={rmForm.tipo_registro === 'ESTIMADO' ? '1 a 10 repeticiones · fórmula Epley' : AYUDA_RM[rmForm.tipo_registro]} />
           <TextField label={rmForm.tipo_registro === 'DIRECTO' ? '1RM medida (kg)' : '1RM estimada (kg)'} size="small"
-            value={rmForm.peso && rmForm.tipo_registro === 'DIRECTO' ? Number(rmForm.peso).toFixed(2) : rmForm.peso && Number(rmForm.repeticiones) >= 1 && Number(rmForm.repeticiones) <= 10 ? (Number(rmForm.peso) * (1 + Number(rmForm.repeticiones) / 30)).toFixed(2) : ''}
+            value={calcularRm(rmForm)?.toFixed(2) || ''}
             slotProps={{ input: { readOnly: true } }} helperText="Cálculo definitivo validado por Laravel" />
         </Box>
         <Box sx={{ mt: 1.5 }}>
@@ -3055,7 +3056,7 @@ export function DeportistasPage() {
                   <Typography variant="body2" color="text.secondary">{fechaRm(r.fecha_registro)}</Typography>
                   <Typography variant="body2" fontWeight="500">{r.ejercicio_nombre}</Typography>
                   <Chip label={`RM ${Number(r.rm_estimado).toFixed(1)}`} size="small" />
-                  <Typography variant="body2" color="text.secondary">{r.tipo_registro}</Typography>
+                  <Typography variant="body2" color="text.secondary">{TIPOS_RM_CORTOS[r.tipo_registro] || r.tipo_registro}</Typography>
                 </Stack>
                 <Tooltip title="Editar registro">
                   <IconButton sx={dbanuStyles.actionEdit} onClick={() => handleEditarRm(r)}>
@@ -3080,10 +3081,8 @@ export function DeportistasPage() {
           acciones={<BotonVolver onClick={handleCancelar} />}
         />
 
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
-            {renderCamposDatos()}
-          </Box>
+        <Paper className="page-content-container panel-formulario" elevation={0}>
+          {renderCamposDatos()}
           <AccionesFormulario onGuardar={handleGuardar} onCancelar={handleCancelar} guardando={guardandoCliente} />
           <ModalConfirmacion
             open={Boolean(posibleDuplicado)}
@@ -3127,7 +3126,7 @@ export function DeportistasPage() {
             onChange={handleCambiarTabFicha}
             opciones={tabsFicha}
           />
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
+          <Box className={tabFicha === 'datos' ? 'panel-formulario' : undefined} sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
             {tabFicha === 'datos' && renderCamposDatos()}
             {tabFicha === 'ficha_inicial' && <FichaInicialDeportista deportistaId={formData.id} onNotificacion={showNotificacion} />}
             {tabFicha === 'entrenador' && renderEntrenadorYHorario()}

@@ -106,13 +106,13 @@ export function CampoFormacionCatalogo() {
       />
       <Paper className="page-content-container" elevation={0}>
         {modoForm ? (
-          <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: '1px solid #dbe5f0', borderRadius: 2 }}>
+          <Box className="panel-formulario">
             <Stack spacing={2}>
               <TextField label="Nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} required />
               <CampoActivo checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
               <AccionesFormulario onCancelar={() => setModoForm(false)} onGuardar={guardar} guardando={guardando} />
             </Stack>
-          </Paper>
+          </Box>
         ) : <>
           <GestionToolbar total={filtradas.length} busqueda={buscar} onBusqueda={(valor) => { setBuscar(valor); setPage(1) }} acciones={<BotonAnadir onClick={nuevo} />} />
           <TablaGestion total={filas.length} filtrados={filtradas.length} page={page} onPageChange={setPage} rowsPerPage={porPagina} cargando={cargando} onRowsPerPageChange={(valor) => { setPorPagina(valor); setPage(1) }}>

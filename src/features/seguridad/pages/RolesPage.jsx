@@ -319,7 +319,7 @@ export function RolesPage() {
 
       <Paper className="page-content-container" elevation={0}>
         {modoFormulario ? (
-          <Paper elevation={0} sx={formStyles.seccion}>
+          <Box className="panel-formulario">
             <Stack
               direction="row"
               sx={{
@@ -362,7 +362,7 @@ export function RolesPage() {
               onCancelar={() => setModoFormulario(false)}
               onGuardar={guardar}
             />
-          </Paper>
+          </Box>
         ) : null}
 
         {!modoFormulario && !modoDetalle ? (

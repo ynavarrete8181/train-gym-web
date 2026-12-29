@@ -17,7 +17,6 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonCancelar } from '../../../components/common/BotonCancelar.jsx';
 import { BotonGuardar } from '../../../components/common/BotonGuardar.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
@@ -549,10 +548,10 @@ export function MembresiasPage() {
           acciones={<BotonVolver onClick={handleCancelarFormulario} />}
         />
 
-        <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: esEdicion ? 'minmax(0, 1fr)' : '230px minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
+        <Paper className="page-content-container panel-formulario" elevation={0} sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: esEdicion ? 'minmax(0, 1fr)' : '230px minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
         {!esEdicion && <MenuSeccionesMembresia secciones={SECCION_NUEVA_MEMBRESIA} seccion="nueva" />}
-        <Paper className="page-content-container" elevation={0} sx={{ overflow: 'hidden', minWidth: 0 }}>
-          <Box sx={{ bgcolor: '#fff', px: { xs: 1.5, md: 2.5 }, py: 2.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Box>
             <Stack spacing={2}>
               <Box sx={formStyles.seccion}>
                 <Typography sx={formStyles.modalSeccionTitulo}>Datos de la membresía</Typography>
@@ -798,8 +797,8 @@ export function MembresiasPage() {
               <BotonGuardar onClick={handleGuardar} guardando={guardando} />
             </Stack>
           )}
-        </Paper>
         </Box>
+        </Paper>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>
     );

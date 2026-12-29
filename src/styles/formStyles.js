@@ -6,6 +6,9 @@ export const formStyles = {
     borderRadius: 2,
     border: `1px solid ${uiTokens.colores.borde}`,
     bgcolor: '#fff',
+    // Dentro de un formulario de página no hay recuadro sobre recuadro: solo una línea entre secciones.
+    '.panel-formulario &': { p: 0, border: 0, borderRadius: 0 },
+    '.panel-formulario & + &': { mt: 2, pt: 2, borderTop: `1px solid ${uiTokens.colores.borde}` },
   },
   filtros: {
     p: 2,

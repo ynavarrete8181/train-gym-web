@@ -7,16 +7,15 @@ import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import CoffeeOutlinedIcon from '@mui/icons-material/CoffeeOutlined';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Paper, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { StatusChip } from '../../../components/common/StatusChip.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { TablaEstadoFila } from '../../../components/tables/TablaEstadoFila.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { CampoActivo } from '../../../components/common/CampoActivo.jsx';
 import { hoyEcuador } from '../../../utils/fechaLocal.js';
@@ -170,95 +169,91 @@ export function AsignacionHorariosPage() {
           icono={<CalendarMonthOutlinedIcon />}
           acciones={<BotonVolver onClick={() => setVista('lista')} />}
         />
-        <Paper className="page-content-container" elevation={0} sx={{ mt: 2 }}>
-          <Box sx={formStyles.seccion}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 1.5 }}>
-              <Autocomplete
-                options={opcionesEntrenador}
-                loading={buscandoEntrenador}
-                value={opcionesEntrenador.find((e) => String(e.id) === String(form.entrenador_id)) || null}
-                onInputChange={(_, value) => setBusquedaEntrenador(value)}
-                onChange={(_, value) => setForm((a) => ({ ...a, entrenador_id: value?.id || '' }))}
-                getOptionLabel={(e) => [e.nombres, e.apellidos].filter(Boolean).join(' ') || e.name || ''}
-                isOptionEqualToValue={(a, b) => String(a.id) === String(b.id)}
-                noOptionsText={busquedaEntrenador.trim().length < 2 ? 'Escribe al menos 2 caracteres' : 'No hay entrenadores'}
-                renderOption={(props, e) => (
-                  <li {...props} key={e.id}>
-                    <Box>
-                      <Typography variant="body2" fontWeight={700}>
-                        {[e.nombres, e.apellidos].filter(Boolean).join(' ') || e.name}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {[e.tipo, e.especialidad, e.cedula].filter(Boolean).join(' · ')}
-                      </Typography>
-                    </Box>
-                  </li>
-                )}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Entrenador"
-                    size="small"
-                    required
-                    helperText="Busca por nombre, cédula o correo"
-                  />
-                )}
-              />
+        <PanelFormulario onGuardar={guardar} onCancelar={() => setVista('lista')}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 1.5 }}>
+            <Autocomplete
+              options={opcionesEntrenador}
+              loading={buscandoEntrenador}
+              value={opcionesEntrenador.find((e) => String(e.id) === String(form.entrenador_id)) || null}
+              onInputChange={(_, value) => setBusquedaEntrenador(value)}
+              onChange={(_, value) => setForm((a) => ({ ...a, entrenador_id: value?.id || '' }))}
+              getOptionLabel={(e) => [e.nombres, e.apellidos].filter(Boolean).join(' ') || e.name || ''}
+              isOptionEqualToValue={(a, b) => String(a.id) === String(b.id)}
+              noOptionsText={busquedaEntrenador.trim().length < 2 ? 'Escribe al menos 2 caracteres' : 'No hay entrenadores'}
+              renderOption={(props, e) => (
+                <li {...props} key={e.id}>
+                  <Box>
+                    <Typography variant="body2" fontWeight={700}>
+                      {[e.nombres, e.apellidos].filter(Boolean).join(' ') || e.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {[e.tipo, e.especialidad, e.cedula].filter(Boolean).join(' · ')}
+                    </Typography>
+                  </Box>
+                </li>
+              )}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Entrenador"
+                  size="small"
+                  required
+                  helperText="Busca por nombre, cédula o correo"
+                />
+              )}
+            />
 
-              <TextField select label="Sede" size="small" value={form.sede_id} onChange={(e) => setForm((a) => ({ ...a, sede_id: e.target.value }))} required>
-                {(catalogos.sedes || []).map((s) => <MenuItem key={s.id} value={s.id}>{s.nombre}</MenuItem>)}
-              </TextField>
+            <TextField select label="Sede" size="small" value={form.sede_id} onChange={(e) => setForm((a) => ({ ...a, sede_id: e.target.value }))} required>
+              {(catalogos.sedes || []).map((s) => <MenuItem key={s.id} value={s.id}>{s.nombre}</MenuItem>)}
+            </TextField>
 
-              <TextField
-                select
-                label="Jornada"
-                size="small"
-                value={form.jornada_id}
-                onChange={(e) => setForm((a) => ({ ...a, jornada_id: e.target.value }))}
-                required
-              >
-                {(catalogos.jornadas || []).map((j) => (
-                  <MenuItem key={j.id} value={j.id} sx={{ py: .85, alignItems: 'flex-start' }}>
-                    <Box sx={{ minWidth: 0, width: '100%' }}>
-                      <Typography variant="body2" fontWeight={700} noWrap>
-                        {j.nombre}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" noWrap>
-                        {(j.dias_semana || []).map((d) => d.slice(0, 3)).join(' · ')}
-                        {'  |  '}
-                        {hora(j.hora_inicio)} - {hora(j.hora_fin)}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </TextField>
+            <TextField
+              select
+              label="Jornada"
+              size="small"
+              value={form.jornada_id}
+              onChange={(e) => setForm((a) => ({ ...a, jornada_id: e.target.value }))}
+              required
+            >
+              {(catalogos.jornadas || []).map((j) => (
+                <MenuItem key={j.id} value={j.id} sx={{ py: .85, alignItems: 'flex-start' }}>
+                  <Box sx={{ minWidth: 0, width: '100%' }}>
+                    <Typography variant="body2" fontWeight={700} noWrap>
+                      {j.nombre}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap>
+                      {(j.dias_semana || []).map((d) => d.slice(0, 3)).join(' · ')}
+                      {'  |  '}
+                      {hora(j.hora_inicio)} - {hora(j.hora_fin)}
+                    </Typography>
+                  </Box>
+                </MenuItem>
+              ))}
+            </TextField>
 
-              <TextField select label="Receso" size="small" value={form.receso_id} onChange={(e) => setForm((a) => ({ ...a, receso_id: e.target.value }))}>
-                <MenuItem value="">Sin receso</MenuItem>
-                {(catalogos.recesos || []).map((r) => <MenuItem key={r.id} value={r.id}>{r.nombre} · {hora(r.hora_inicio)}-{hora(r.hora_fin)}</MenuItem>)}
-              </TextField>
+            <TextField select label="Receso" size="small" value={form.receso_id} onChange={(e) => setForm((a) => ({ ...a, receso_id: e.target.value }))}>
+              <MenuItem value="">Sin receso</MenuItem>
+              {(catalogos.recesos || []).map((r) => <MenuItem key={r.id} value={r.id}>{r.nombre} · {hora(r.hora_inicio)}-{hora(r.hora_fin)}</MenuItem>)}
+            </TextField>
 
-              <TextField label="Vigente desde" type="date" size="small" value={form.fecha_inicio} onChange={(e) => setForm((a) => ({ ...a, fecha_inicio: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} required />
-              <TextField label="Vigente hasta" type="date" size="small" value={form.fecha_fin} onChange={(e) => setForm((a) => ({ ...a, fecha_fin: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} helperText="Vacío = sin fecha final" />
+            <TextField label="Vigente desde" type="date" size="small" value={form.fecha_inicio} onChange={(e) => setForm((a) => ({ ...a, fecha_inicio: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} required />
+            <TextField label="Vigente hasta" type="date" size="small" value={form.fecha_fin} onChange={(e) => setForm((a) => ({ ...a, fecha_fin: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} helperText="Vacío = sin fecha final" />
 
-              <TextField label="Observaciones" size="small" value={observacionesForm} onChange={(e) => setForm((a) => ({ ...a, observaciones: e.target.value, observaciones_editada: true }))} multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
-              <CampoActivo checked={form.activo} onChange={(e) => setForm((a) => ({ ...a, activo: e.target.checked }))} />
-            </Box>
-
-            {jornada ? (
-              <Box sx={{ mt: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, p: 1.5, bgcolor: '#f8fafc' }}>
-                <Typography variant="body2" fontWeight={900}>{jornada.nombre}</Typography>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: .8 }}>
-                  <Resumen icono={<ScheduleOutlinedIcon />} label="Horario" valor={`${hora(jornada.hora_inicio)} - ${hora(jornada.hora_fin)}`} />
-                  <Resumen icono={<CalendarMonthOutlinedIcon />} label="Días" valor={(jornada.dias_semana || []).map((d) => d.slice(0,3)).join(' · ')} />
-                  {receso ? <Resumen icono={<CoffeeOutlinedIcon />} label="Receso" valor={`${receso.nombre} · ${hora(receso.hora_inicio)}-${hora(receso.hora_fin)}`} /> : null}
-                </Stack>
-              </Box>
-            ) : null}
+            <TextField label="Observaciones" size="small" value={observacionesForm} onChange={(e) => setForm((a) => ({ ...a, observaciones: e.target.value, observaciones_editada: true }))} multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 2' } }} />
+            <CampoActivo checked={form.activo} onChange={(e) => setForm((a) => ({ ...a, activo: e.target.checked }))} />
           </Box>
 
-          <AccionesFormulario onGuardar={guardar} onCancelar={() => setVista('lista')} />
-        </Paper>
+          {jornada ? (
+            <Box sx={{ mt: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, p: 1.5, bgcolor: '#f8fafc' }}>
+              <Typography variant="body2" fontWeight={900}>{jornada.nombre}</Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: .8 }}>
+                <Resumen icono={<ScheduleOutlinedIcon />} label="Horario" valor={`${hora(jornada.hora_inicio)} - ${hora(jornada.hora_fin)}`} />
+                <Resumen icono={<CalendarMonthOutlinedIcon />} label="Días" valor={(jornada.dias_semana || []).map((d) => d.slice(0,3)).join(' · ')} />
+                {receso ? <Resumen icono={<CoffeeOutlinedIcon />} label="Receso" valor={`${receso.nombre} · ${hora(receso.hora_inicio)}-${hora(receso.hora_fin)}`} /> : null}
+              </Stack>
+            </Box>
+          ) : null}
+        </PanelFormulario>
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion((a) => ({ ...a, mensaje: '' }))} />
       </Box>
     );

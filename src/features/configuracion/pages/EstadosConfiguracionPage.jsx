@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
-import { Box, Button, FormControlLabel, MenuItem, Paper, Switch, TextField, Typography } from '@mui/material';
-import { AccionesFormulario } from '../../../components/common/AccionesFormulario.jsx';
+import { Box, Button, FormControlLabel, MenuItem, Paper, Switch, TextField, } from '@mui/material';
 import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { NotificacionSnackbar } from '../../../components/common/NotificacionSnackbar.jsx';
 import { PageHeader } from '../../../components/common/PageHeader.jsx';
+import { PanelFormulario } from '../../../components/common/PanelFormulario.jsx';
 import { GestionToolbar } from '../../../components/tables/GestionToolbar.jsx';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
-import { formStyles } from '../../../styles/formStyles.js';
 import { confirmarAccion } from '../../../utils/confirmacion.js';
 import { EstadosConfiguracionTable } from '../components/EstadosConfiguracionTable.jsx';
 import { configuracionServicio } from '../services/configuracionServicio.js';
@@ -174,30 +173,24 @@ export function EstadosConfiguracionPage() {
           acciones={<BotonVolver onClick={() => setVista('lista')} />}
         />
 
-        <Paper elevation={0} sx={{ overflow: 'hidden', mt: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
-          <Box sx={{ bgcolor: '#fff', px: 2.5, py: 2.5 }}>
-            <Box sx={formStyles.seccion}>
-              <Typography sx={formStyles.modalSeccionTitulo}>Datos del estado</Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
-                <TextField label="Código" name="codigo" value={formData.codigo} onChange={handleChange} required size="small" disabled={protegido} helperText={protegido ? 'Código protegido por reglas del sistema.' : 'Ej.: MEM_EN_REVISION'} />
-                <TextField label="Entidad" name="entidad" value={formData.entidad} onChange={handleChange} required size="small" disabled={protegido} helperText="Ej.: MEMBRESIA, VENTA, PAGO" />
-                <TextField label="Valor interno" name="valor_interno" value={formData.valor_interno} onChange={handleChange} required size="small" disabled={protegido} helperText="Valor guardado en la tabla, ej.: PENDIENTE_PAGO" />
-                <TextField label="Nombre visible" name="nombre" value={formData.nombre} onChange={handleChange} required size="small" />
-                <TextField select label="Color" name="color" value={formData.color} onChange={handleChange} required size="small">
-                  {colores.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-                </TextField>
-                <TextField label="Orden" name="orden" type="number" value={formData.orden} onChange={handleChange} required size="small" />
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', gridColumn: { xs: 'auto', md: 'span 3' } }}>
-                  <CampoActivo name="activo" checked={formData.activo} onChange={handleChange} />
-                  <FormControlLabel control={<Switch name="es_inicial" checked={Boolean(formData.es_inicial)} onChange={handleChange} />} label="Inicial" />
-                  <FormControlLabel control={<Switch name="es_final" checked={Boolean(formData.es_final)} onChange={handleChange} />} label="Final" />
-                </Box>
-                <TextField label="Descripción" name="descripcion" value={formData.descripcion || ''} onChange={handleChange} size="small" multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }} />
-              </Box>
+        <PanelFormulario titulo="Datos del estado" onGuardar={handleGuardar} onCancelar={() => setVista('lista')}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+            <TextField label="Código" name="codigo" value={formData.codigo} onChange={handleChange} required size="small" disabled={protegido} helperText={protegido ? 'Código protegido por reglas del sistema.' : 'Ej.: MEM_EN_REVISION'} />
+            <TextField label="Entidad" name="entidad" value={formData.entidad} onChange={handleChange} required size="small" disabled={protegido} helperText="Ej.: MEMBRESIA, VENTA, PAGO" />
+            <TextField label="Valor interno" name="valor_interno" value={formData.valor_interno} onChange={handleChange} required size="small" disabled={protegido} helperText="Valor guardado en la tabla, ej.: PENDIENTE_PAGO" />
+            <TextField label="Nombre visible" name="nombre" value={formData.nombre} onChange={handleChange} required size="small" />
+            <TextField select label="Color" name="color" value={formData.color} onChange={handleChange} required size="small">
+              {colores.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+            </TextField>
+            <TextField label="Orden" name="orden" type="number" value={formData.orden} onChange={handleChange} required size="small" />
+            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', gridColumn: { xs: 'auto', md: 'span 3' } }}>
+              <CampoActivo name="activo" checked={formData.activo} onChange={handleChange} />
+              <FormControlLabel control={<Switch name="es_inicial" checked={Boolean(formData.es_inicial)} onChange={handleChange} />} label="Inicial" />
+              <FormControlLabel control={<Switch name="es_final" checked={Boolean(formData.es_final)} onChange={handleChange} />} label="Final" />
             </Box>
+            <TextField label="Descripción" name="descripcion" value={formData.descripcion || ''} onChange={handleChange} size="small" multiline minRows={2} sx={{ gridColumn: { xs: 'auto', md: 'span 3' } }} />
           </Box>
-          <AccionesFormulario onGuardar={handleGuardar} onCancelar={() => setVista('lista')} />
-        </Paper>
+        </PanelFormulario>
 
         <NotificacionSnackbar mensaje={notificacion.mensaje} tipo={notificacion.tipo} onClose={() => setNotificacion({ ...notificacion, mensaje: '' })} />
       </Box>

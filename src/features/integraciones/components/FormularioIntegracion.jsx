@@ -104,8 +104,8 @@ export function FormularioIntegracion({ tipo, esEdicion, form, setForm, data, ca
 
   return <Box className="page-wrapper">
     <PageHeader titulo={`${esEdicion ? 'Editar' : 'Nuevo'} ${nombreTipo}`} descripcion="Completa la configuración reutilizable de la integración." icono={esCredencial ? <KeyOutlinedIcon /> : <HubOutlinedIcon />} acciones={<BotonVolver onClick={onVolver} />} />
-    <Paper className="page-content-container" elevation={0} sx={{ p: { xs: 1.5, md: 2.5 } }}>
-      <Paper variant="outlined" sx={{ maxWidth: 1050, mx: 'auto', p: { xs: 2, md: 3 }, borderRadius: 2 }}>
+    <Paper className="page-content-container" elevation={0}>
+      <Box className="panel-formulario">
         <Stack spacing={1.7}>
           {!esProveedor && <TextField select label="Proveedor" value={form.proveedor_id || ''} onChange={(e) => setForm({ ...form, proveedor_id: e.target.value, credencial_id: '' })}>{data.proveedores.map((item) => <MenuItem key={item.id} value={item.id}>{item.nombre}</MenuItem>)}</TextField>}
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
@@ -127,7 +127,7 @@ export function FormularioIntegracion({ tipo, esEdicion, form, setForm, data, ca
           <CampoActivo checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
           <AccionesFormulario onCancelar={onVolver} onGuardar={onGuardar} guardando={cargando} />
         </Stack>
-      </Paper>
+      </Box>
     </Paper>
     <NotificacionSnackbar mensaje={aviso?.mensaje} tipo={aviso?.tipo} onClose={() => setAviso(null)} />
   </Box>

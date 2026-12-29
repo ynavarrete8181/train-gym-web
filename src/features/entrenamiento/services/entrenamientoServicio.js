@@ -1,6 +1,22 @@
 import { apiClient as api } from '../../../services/apiClient.js';
 
 export const entrenamientoServicio = {
+  obtenerDeportistasPlanificacion: async () => {
+    const { data } = await api.get('/base/entrenamiento/planificacion/deportistas');
+    return data;
+  },
+  obtenerRutinaDeportista: async (deportistaId, params) => {
+    const { data } = await api.get(`/base/gimnasio/mi-entrenamiento/deportistas/${deportistaId}/rutina`, { params });
+    return data;
+  },
+  asignarEntrenadorEjecutor: async (deportistaId, entrenadorId) => {
+    const { data } = await api.put(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/entrenador`, { entrenador_id: entrenadorId });
+    return data;
+  },
+  crearPretemporada: async (deportistaId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/planificacion/deportistas/${deportistaId}/pretemporada`, payload);
+    return data;
+  },
   obtenerSesiones: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/sesiones', { params });
     return data;
@@ -11,6 +27,14 @@ export const entrenamientoServicio = {
   },
   obtenerPizarraGeneral: async (params) => {
     const { data } = await api.get('/base/entrenamiento/pizarra-general', { params });
+    return data;
+  },
+  obtenerPizarraPublicada: async (params) => {
+    const { data } = await api.get('/base/entrenamiento/pizarra-publicada', { params });
+    return data;
+  },
+  publicarPizarra: async (payload) => {
+    const { data } = await api.put('/base/entrenamiento/pizarra-publicada', payload);
     return data;
   },
   guardarPizarraGeneral: async (payload) => {
@@ -96,6 +120,10 @@ export const entrenamientoServicio = {
     const { data } = await api.post(`/base/entrenamiento/planes/${planId}/rutina/copiar`, payload);
     return data;
   },
+  duplicarPlan: async (planId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/planes/${planId}/duplicar`, payload);
+    return data;
+  },
   obtenerModelos: async (params = { page: 1 }) => {
     const { data } = await api.get('/base/entrenamiento/rutinas-modelo', { params });
     return data;
@@ -118,6 +146,14 @@ export const entrenamientoServicio = {
   },
   obtenerUltimosRm: async (clienteId) => {
     const { data } = await api.get('/base/entrenamiento/registros-rm/ultimos', { params: { cliente_id: clienteId } });
+    return data;
+  },
+  obtenerEvolucionRm: async (deportistaId) => {
+    const { data } = await api.get(`/base/entrenamiento/deportistas/${deportistaId}/rm`);
+    return data;
+  },
+  guardarMarcasRm: async (deportistaId, payload) => {
+    const { data } = await api.post(`/base/entrenamiento/deportistas/${deportistaId}/rm`, payload);
     return data;
   },
   crearRegistroRm: async (payload) => {
