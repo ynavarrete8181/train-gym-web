@@ -4,6 +4,7 @@ import { LoadingState } from '../components/common/LoadingState.jsx'
 import { NotificacionSnackbar } from '../components/common/NotificacionSnackbar.jsx'
 import { LoginPage } from '../features/auth/pages/LoginPage.jsx'
 import { ActivarCuentaPage } from '../features/auth/pages/ActivarCuentaPage.jsx'
+import { CrearClavePropiaPage } from '../features/auth/pages/CrearClavePropiaPage.jsx'
 import { cerrarSesion, iniciarSesion, obtenerUsuarioActual } from '../features/auth/services/authService.js'
 import { API_EVENTO_ACCESO_DENEGADO, API_EVENTO_SESION_EXPIRADA } from '../services/apiEvents.js'
 import { conectarTiempoRealUsuario, EVENTO_TIEMPO_REAL } from '../services/tiempoRealService.js'
@@ -48,9 +49,9 @@ function SistemaRoutes() {
   }, [token, limpiarSesion])
   useEffect(() => { refrescarUsuario() }, [refrescarUsuario])
   useEffect(() => {
-    if (!token || !usuario?.id) return undefined
+    if (!token || !usuario?.id || usuario.requiere_cambio_password) return undefined
     return conectarTiempoRealUsuario(usuario.id)
-  }, [token, usuario?.id])
+  }, [token, usuario?.id, usuario?.requiere_cambio_password])
   useEffect(() => {
     window.addEventListener(EVENTO_PAGINAS_SISTEMA_ACTUALIZADAS, refrescarUsuario)
     return () => window.removeEventListener(EVENTO_PAGINAS_SISTEMA_ACTUALIZADAS, refrescarUsuario)
@@ -76,7 +77,7 @@ function SistemaRoutes() {
 
 const procesarLogin = async (credenciales) => {
     setCargando(true); setError('')
-    try { const datos = await iniciarSesion(credenciales); const primeraFuncion = obtenerPrimeraFuncion(datos.menuItems || []); localStorage.setItem('base_token', datos.token); localStorage.setItem('base_usuario', JSON.stringify(datos.usuario)); localStorage.setItem('base_menu', JSON.stringify(datos.menuItems || [])); localStorage.setItem('base_vista_actual', primeraFuncion?.id_menu || 'DASHBOARD'); setToken(datos.token); setUsuario(datos.usuario); setMenuItems(datos.menuItems || []); setVistaActual(primeraFuncion?.id_menu || 'DASHBOARD') } catch (err) { setError(err.response?.data?.mensaje || 'No se pudo iniciar sesión. Revisa tus credenciales.') } finally { setCargando(false) }
+    try { const datos = await iniciarSesion(credenciales); const primeraFuncion = obtenerPrimeraFuncion(datos.menuItems || []); localStorage.setItem('base_token', datos.token); localStorage.setItem('base_usuario', JSON.stringify(datos.usuario)); localStorage.setItem('base_menu', JSON.stringify(datos.menuItems || [])); localStorage.setItem('base_vista_actual', primeraFuncion?.id_menu || 'DASHBOARD'); setToken(datos.token); setUsuario(datos.usuario); setMenuItems(datos.menuItems || []); setVistaActual(primeraFuncion?.id_menu || 'DASHBOARD') } catch (err) { setError(err.response?.status === 429 ? 'Demasiados intentos. Espera un minuto y vuelve a probar.' : err.response?.data?.errors?.identificador?.[0] || err.response?.data?.mensaje || 'No se pudo iniciar sesión. Revisa tus credenciales.') } finally { setCargando(false) }
   }
   const procesarLogout = async () => { try { await cerrarSesion() } finally { limpiarSesion() } }
   const navegar = (funcion) => { setReferenciaProceso(null); if (funcion.id_menu === vistaActual) return; setNavegando(true); setVistaActual(funcion.id_menu); localStorage.setItem('base_vista_actual', funcion.id_menu) }
@@ -99,6 +100,7 @@ const procesarLogin = async (credenciales) => {
   }, [funciones, navegar]);
 
   if (!token) return <LoginPage cargando={cargando} error={error} onLogin={procesarLogin} />
+  if (usuario?.requiere_cambio_password) return <CrearClavePropiaPage onListo={refrescarUsuario} onSalir={procesarLogout} />
   const propsVista = referenciaProceso?.tipo === 'CARGA_MASIVA_USUARIOS'
     ? { cargaInicialId: referenciaProceso.id, onVolver: () => setReferenciaProceso(null) }
     : { funcion: funcionActual, referenciaProceso }

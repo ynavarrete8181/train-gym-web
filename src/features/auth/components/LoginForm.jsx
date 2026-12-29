@@ -3,6 +3,7 @@ import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import { Alert, Box, Button, IconButton, InputAdornment, Stack, TextField } from '@mui/material'
 import { useState } from 'react'
+import { solicitarEnlaceClave } from '../services/authService.js'
 
 const amarilloRevive = '#f5c400'
 const amarilloReviveHover = '#ddb100'
@@ -36,6 +37,21 @@ export function LoginForm({ cargando, error, onSubmit }) {
   const [formulario, setFormulario] = useState({ email: '', password: '' })
   const [mostrarClave, setMostrarClave] = useState(false)
 
+  const [aviso, setAviso] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+
+  const olvideClave = async () => {
+    if (!formulario.email.trim()) { setAviso({ tipo: 'warning', texto: 'Escribe primero tu correo de acceso.' }); return }
+    setEnviando(true)
+    try {
+      const { mensaje } = await solicitarEnlaceClave(formulario.email.trim())
+      setAviso({ tipo: 'info', texto: mensaje })
+    } catch (e) {
+      const datos = e.response?.data
+      setAviso({ tipo: 'error', texto: e.response?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : datos?.errors?.identificador?.[0] || datos?.mensaje || 'No se pudo solicitar el enlace.' })
+    } finally { setEnviando(false) }
+  }
+
   const cambiarCampo = (campo, valor) => {
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
   }
@@ -49,6 +65,7 @@ export function LoginForm({ cargando, error, onSubmit }) {
     <Box component="form" onSubmit={enviar}>
       <Stack spacing={2.2}>
         {error ? <Alert severity="error">{error}</Alert> : null}
+        {aviso ? <Alert severity={aviso.tipo}>{aviso.texto}</Alert> : null}
 
         <TextField
           autoFocus
@@ -119,6 +136,10 @@ export function LoginForm({ cargando, error, onSubmit }) {
           }}
         >
           {cargando ? 'Validando acceso...' : 'Iniciar sesión'}
+        </Button>
+
+        <Button type="button" size="small" disabled={enviando || cargando} onClick={olvideClave} sx={{ alignSelf: 'center', color: '#5f6368', fontWeight: 700 }}>
+          {enviando ? 'Enviando...' : '¿Olvidaste tu contraseña?'}
         </Button>
       </Stack>
     </Box>

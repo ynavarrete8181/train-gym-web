@@ -12,10 +12,10 @@ import { confirmarAccion } from "../../../utils/confirmacion.js";
 import { UsuarioForm } from "../components/UsuarioForm.jsx";
 import { UsuarioDetalle } from "../components/UsuarioDetalle.jsx";
 import { CargaMasivaUsuariosPage } from "./CargaMasivaUsuariosPage.jsx";
+import { RestablecerClaveDialog } from "../components/RestablecerClaveDialog.jsx";
 import { UsuariosTable } from "../components/UsuariosTable.jsx";
 import {
   actualizarUsuario,
-  restablecerClaveUsuario,
   cambiarEstadoUsuario,
   crearUsuario,
   listarFuncionesDisponibles,
@@ -77,6 +77,7 @@ export function UsuariosPage() {
     usuario: null,
   });
   const [detalleUsuario, setDetalleUsuario] = useState(null);
+  const [usuarioClave, setUsuarioClave] = useState(null);
   const [gruposFunciones, setGruposFunciones] = useState([]);
   const [funcionesRolBase, setFuncionesRolBase] = useState([]);
   const [funcionesSeleccionadas, setFuncionesSeleccionadas] = useState([]);
@@ -283,29 +284,6 @@ export function UsuariosPage() {
     }
   };
 
-  const restablecerClave = async (usuario) => {
-    const confirmado = await confirmarAccion({
-      titulo: "Restablecer contraseña",
-      texto: `Se enviará a ${usuario.email} un enlace seguro para crear una nueva contraseña.`,
-      textoConfirmar: "Sí, enviar",
-      icono: "warning",
-    });
-    if (!confirmado) return;
-
-    setCargando(true);
-    setErrorDialogo("");
-    try {
-      await restablecerClaveUsuario(usuario.id);
-      setMensaje("Correo de restablecimiento programado correctamente.");
-    } catch (error) {
-      setErrorDialogo(
-        obtenerMensajeError(error, "No se pudo solicitar el restablecimiento."),
-      );
-    } finally {
-      setCargando(false);
-    }
-  };
-
   const alternarFuncion = (codigo) => {
     setPermisosModificados(true);
     setFuncionesSeleccionadas((actual) =>
@@ -464,7 +442,7 @@ export function UsuariosPage() {
           onVer={abrirDetalleUsuario}
           onEditar={abrirEditar}
           onCambiarEstado={cambiarEstado}
-          onCambiarClave={restablecerClave}
+          onCambiarClave={setUsuarioClave}
           onPageChange={(page) => {
             const nuevosFiltros = { ...filtros, page };
             setFiltros(nuevosFiltros);
@@ -478,6 +456,8 @@ export function UsuariosPage() {
         />
       </Paper>
 
+      {usuarioClave ? <RestablecerClaveDialog usuario={usuarioClave} onCerrar={() => setUsuarioClave(null)}
+        onEnviado={(texto) => { setUsuarioClave(null); setMensaje(texto); }} /> : null}
       <NotificacionSnackbar mensaje={mensaje} onClose={() => setMensaje("")} />
     </Box>
   );
