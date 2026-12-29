@@ -74,7 +74,7 @@ export function WhatsAppConexion() {
         <TextField size="small" label="Identificador del número (Phone number ID)" value={form.phone_number_id} onChange={campo('phone_number_id')} />
         <TextField size="small" label="Identificador de la cuenta (WABA ID)" value={form.waba_id} onChange={campo('waba_id')} />
         {Object.entries(SECRETOS).map(([clave, etiqueta]) => (
-          <TextField key={clave} size="small" type="password" autoComplete="off" label={etiqueta} value={form[clave]} onChange={campo(clave)}
+          <TextField key={clave} size="small" type="password" autoComplete="new-password" label={etiqueta} value={form[clave]} onChange={campo(clave)}
             helperText={guardados.includes(clave) ? 'Guardado. Déjalo vacío para conservarlo.' : 'No se volverá a mostrar.'} />
         ))}
         <TextField size="small" label="Nombre de la plantilla" value={form.plantilla} onChange={campo('plantilla')} helperText="Igual que en Meta, por ejemplo comprobante_pago." />
