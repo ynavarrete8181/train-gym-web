@@ -37,6 +37,11 @@ export async function cambiarEstadoUsuario(id, usrEstado) {
   return data.datos
 }
 
+export async function generarClaveTemporalUsuario(id) {
+  const { data } = await apiClient.post(`/base/seguridad/usuarios/${id}/clave-temporal`)
+  return data
+}
+
 export async function restablecerClaveUsuario(id) {
   const { data } = await apiClient.post(`/base/seguridad/usuarios/${id}/restablecer-clave`)
   return data

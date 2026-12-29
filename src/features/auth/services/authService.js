@@ -18,3 +18,14 @@ export async function cambiarClavePropia(payload) {
   const { data } = await apiClient.post('/base/auth/cambiar-clave', payload)
   return data
 }
+
+/** Clave temporal → propia. Conserva la sesión actual. */
+export async function cambiarClaveTemporal(payload) {
+  const { data } = await apiClient.post('/auth/cambiar-password-temporal', payload)
+  return data
+}
+
+export async function solicitarEnlaceClave(identificador) {
+  const { data } = await apiClient.post('/base/auth/olvide-clave', { identificador })
+  return data
+}

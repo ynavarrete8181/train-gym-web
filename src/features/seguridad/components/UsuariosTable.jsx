@@ -71,7 +71,7 @@ export function UsuariosTable({ usuarios, meta, cargando, filtrosColumna, onFilt
                     <EditOutlinedIcon sx={{ fontSize: 17 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Enviar restablecimiento de contraseña">
+                <Tooltip title="Restablecer contraseña">
                   <IconButton sx={dbanuStyles.actionView} onClick={() => onCambiarClave(usuario)}>
                     <LockResetOutlinedIcon sx={{ fontSize: 17 }} />
                   </IconButton>
