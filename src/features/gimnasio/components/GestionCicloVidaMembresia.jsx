@@ -20,6 +20,7 @@ import { BotonVolver } from '../../../components/common/BotonVolver.jsx';
 import { gimnasioServicio } from '../services/gimnasioServicio.js';
 import { uiTokens } from '../../../styles/uiTokens.js';
 import { DialogCongelacionMembresia } from './DialogCongelacionMembresia.jsx';
+import { ResultadoCalendarioCongelacion } from './ResultadoCalendarioCongelacion.jsx';
 
 const fechaLocal = () => {
   const partes = new Intl.DateTimeFormat('en-US', {
@@ -183,6 +184,29 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
     } catch (e) { setError(mensajeError(e)); }
     finally { setProcesando(false); }
   };
+
+  // Al elegir las fechas se muestra cómo quedan el mes y el cobro, sin tener que abrir la vista previa.
+  const [proyeccion, setProyeccion] = useState(null);
+  const claveProyeccion = ['congelar', 'editar'].includes(operacion) && tipo === 'TIEMPO' && inicio && fin && fin >= inicio
+    ? [membresia?.id, editandoSuspensionId || '', inicio, fin].join('|') : null;
+  useEffect(() => {
+    if (!claveProyeccion) return undefined;
+    let vigente = true;
+    const espera = setTimeout(async () => {
+      const [id, suspensionId, fecha_inicio, fecha_fin] = claveProyeccion.split('|');
+      const fechas = { tipo: 'TIEMPO', fecha_inicio, fecha_fin };
+      try {
+        const calculo = suspensionId
+          ? await gimnasioServicio.previsualizarEdicionCongelacion(id, suspensionId, fechas)
+          : await gimnasioServicio.previsualizarCongelacion(id, fechas);
+        const aviso = calculo?.confirmable || calculo?.programable ? null : calculo?.motivo_bloqueo;
+        if (vigente) setProyeccion({ clave: claveProyeccion, calendario: calculo?.calendario, aviso });
+      } catch (e) {
+        if (vigente) setProyeccion({ clave: claveProyeccion, aviso: mensajeError(e) });
+      }
+    }, 400);
+    return () => { vigente = false; clearTimeout(espera); };
+  }, [claveProyeccion]);
 
   const guardarCongelacion = async () => {
     if (tipo === 'SIN_USO') { await guardarSinUso(); return; }
@@ -685,7 +709,7 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
             setTipo(nuevo); setPreview(null); setFin('');
             setInicio(nuevo === 'SIN_USO' ? String(sinUso?.periodo_inicio || '').slice(0, 10) : fechaLocal());
           }}>
-          <MenuItem value="TIEMPO" disabled={!puedeTiempo}>Congelación de tiempo · mantiene el calendario de pago</MenuItem>
+          <MenuItem value="TIEMPO" disabled={!puedeTiempo}>Congelación de tiempo · corre el mes los días que no vino</MenuItem>
           <MenuItem value="FACTURACION" disabled={estado !== 'ACTIVA'}>Congelación de facturación · reprograma cuotas sin emitir</MenuItem>
           {sinUso && <MenuItem value="SIN_USO">Congelación sin uso · anula la cuota de {dinero(sinUso.monto)} y congela desde el {fechaLegible(sinUso.periodo_inicio)}</MenuItem>}
         </TextField>
@@ -710,6 +734,9 @@ export function GestionCicloVidaMembresia({ membresia, onVolver, onActualizado, 
             onChange={e => { setFin(e.target.value); setPreview(null); }}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: inicio || fechaLocal() } }}/>
         </Stack>}
+        {tipo === 'TIEMPO' && proyeccion?.clave === claveProyeccion && (proyeccion.aviso
+          ? <Alert severity="warning" sx={{ mt: 1.5 }}>{proyeccion.aviso}</Alert>
+          : <ResultadoCalendarioCongelacion calendario={proyeccion.calendario} sx={{ mt: 1.5, mb: 0 }} />)}
         {tipo === 'TIEMPO' && estado === 'PENDIENTE_PAGO' && <Alert severity="info" sx={{ mt: 1.5 }}>
           Tiene la cuota del mes por cobrar: <strong>la deuda se mantiene igual</strong>. Los días congelados se suman al vencimiento
           del contrato y, al regresar, vuelve a "Pendiente de pago" hasta que pague.
