@@ -9,6 +9,7 @@ import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutli
 import { BotonGuardar } from '../../../components/common/BotonGuardar.jsx';
 import { BotonCancelar } from '../../../components/common/BotonCancelar.jsx';
 import { TablaGestion } from '../../../components/tables/TablaGestion.jsx';
+import { ResultadoCalendarioCongelacion } from './ResultadoCalendarioCongelacion.jsx';
 import { useTablaLocal } from '../../../components/tables/useTablaLocal.js';
 import { dbanuStyles } from '../../../styles/dbanuStyles.js';
 import { formStyles } from '../../../styles/formStyles.js';
@@ -210,6 +211,9 @@ export function DialogCongelacionMembresia({
       {resumen && <Alert severity={finalizada ? 'success' : 'info'} icon={<AcUnitOutlinedIcon fontSize="small" />} sx={{ mb: 1.5 }}>
         <Typography variant="body2" fontWeight={700}>{resumen}</Typography>
       </Alert>}
+      {(esPrevia || esExito) && !datos.motivo_bloqueo && <ResultadoCalendarioCongelacion
+        calendario={datos.calendario} severity={esExito ? 'success' : 'info'}
+        titulo={esExito ? (datos.estado === 'FINALIZADA' ? 'Así queda' : 'Así quedará cuando termine la congelación') : undefined} />}
       <TituloReporte>Período y modalidad</TituloReporte>
       <Box sx={{ display: 'grid',
         gridTemplateColumns: { xs: 'repeat(2, minmax(0,1fr))', sm: 'repeat(4, minmax(0,1fr))' },
@@ -251,7 +255,7 @@ export function DialogCongelacionMembresia({
             : modalidad === 'SIN_USO'
               ? 'La cuota del período quedó anulada. Al reactivar, el período empieza ese día y la cuota se vuelve a emitir.'
             : modalidad === 'TIEMPO'
-              ? 'El calendario de cobros se conserva. La extensión definitiva se consolida al reactivar.'
+              ? 'Los días congelados se suman al contrato. Las fechas definitivas se fijan al reactivar.'
               : 'La reprogramación de cuotas depende de las validaciones financieras de Laravel.'}
       </Typography>
 
